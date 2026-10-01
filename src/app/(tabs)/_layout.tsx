@@ -1,7 +1,8 @@
 // The floating pill nav bar from the design: the current tab is a dark pill
 // with its name, the others are round icon buttons. Changing tab slides the
-// pill open on the new tab and closed on the old one, and the new screen
-// fades in.
+// pill open on the new tab and closed on the old one, the new screen fades
+// in, and the tab's icon does a small move of its own (the home icon hops,
+// the book turns a page, and so on).
 
 import {
   defaultTabsSlotRender,
@@ -12,9 +13,10 @@ import {
   type TabListProps,
   type TabTriggerSlotProps,
 } from 'expo-router/ui';
-import { forwardRef, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { T } from '@/components/Text';
@@ -22,7 +24,14 @@ import { colors } from '@/theme/tokens';
 
 const PILL_MS = 280;
 const SCREEN_MS = 220;
+const ICON_MS = 620;
+const ICON_DELAY_MS = 90;
 const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
+// The web has no native animation driver, so animations run in JavaScript there.
+const NATIVE = Platform.OS !== 'web';
+
+// What each tab's icon does when its tab opens.
+type Motion = 'hop' | 'flip' | 'wiggle' | 'pop' | 'rise';
 
 // People who turn on "Remove animations" on their phone get instant changes.
 function useReducedMotion(): boolean {
@@ -49,19 +58,19 @@ export default function TabLayout() {
       <TabList asChild>
         <PillBar>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton icon="home" label="Today" />
+            <TabButton icon="home" motion="hop" label="Today" />
           </TabTrigger>
           <TabTrigger name="subjects" href="/subjects" asChild>
-            <TabButton icon="book" label="Subjects" />
+            <TabButton icon="book" motion="flip" label="Subjects" />
           </TabTrigger>
           <TabTrigger name="mocks" href="/mocks" asChild>
-            <TabButton icon="clipboard" label="Mocks" />
+            <TabButton icon="clipboard" motion="wiggle" label="Mocks" />
           </TabTrigger>
           <TabTrigger name="groups" href="/groups" asChild>
-            <TabButton icon="users" label="Groups" />
+            <TabButton icon="users" motion="pop" label="Groups" />
           </TabTrigger>
           <TabTrigger name="progress" href="/progress" asChild>
-            <TabButton icon="trend" label="Progress" />
+            <TabButton icon="trend" motion="rise" label="Progress" />
           </TabTrigger>
         </PillBar>
       </TabList>
@@ -80,8 +89,7 @@ function FadeIn({ active, children }: { active: boolean; children: ReactNode }) 
       return;
     }
     shown.setValue(0);
-    // The web has no native animation driver, so it runs in JavaScript there.
-    const anim = Animated.timing(shown, { toValue: 1, duration: SCREEN_MS, easing: ease, useNativeDriver: Platform.OS !== 'web' });
+    const anim = Animated.timing(shown, { toValue: 1, duration: SCREEN_MS, easing: ease, useNativeDriver: NATIVE });
     anim.start();
     return () => anim.stop();
   }, [active, reduced, shown]);
@@ -109,15 +117,34 @@ function PillBar({ children, style, ...props }: TabListProps) {
   );
 }
 
-type TabButtonProps = TabTriggerSlotProps & { icon: IconName; label: string };
+type TabButtonProps = TabTriggerSlotProps & { icon: IconName; label: string; motion: Motion };
 
 const LABEL_GAP = 10;
 
-const TabButton = forwardRef<View, TabButtonProps>(function TabButton({ icon, label, isFocused, ...props }, ref) {
+const TabButton = forwardRef<View, TabButtonProps>(function TabButton({ icon, label, motion, isFocused, ...props }, ref) {
   const reduced = useReducedMotion();
   // 0 = round icon button, 1 = open pill with the tab's name.
   const [open] = useState(() => new Animated.Value(isFocused ? 1 : 0));
   const [labelWidth, setLabelWidth] = useState(0);
+
+  // Runs 0 -> 1 once each time this tab is opened, to play the icon's move.
+  const [play] = useState(() => new Animated.Value(0));
+  const wasFocused = useRef(isFocused);
+  useEffect(() => {
+    const opened = isFocused && !wasFocused.current;
+    wasFocused.current = isFocused;
+    if (!opened || reduced) return;
+    play.setValue(0);
+    const anim = Animated.timing(play, {
+      toValue: 1,
+      duration: ICON_MS,
+      delay: ICON_DELAY_MS,
+      easing: Easing.linear, // the timing lives in each move's keyframes
+      useNativeDriver: NATIVE,
+    });
+    anim.start(() => play.setValue(0));
+    return () => anim.stop();
+  }, [isFocused, play, reduced]);
 
   useEffect(() => {
     const anim = Animated.timing(open, {
@@ -155,7 +182,7 @@ const TabButton = forwardRef<View, TabButtonProps>(function TabButton({ icon, la
         ]}
       >
         <Animated.View style={[styles.iconCircle, { backgroundColor: between('rgba(255,255,255,0)', 'rgba(255,255,255,1)') }]}>
-          <Icon name={icon} size={20} color={colors.pill} />
+          <MovingIcon name={icon} motion={motion} play={play} />
         </Animated.View>
         <Animated.View style={{ width: between(0, labelWidth + LABEL_GAP), opacity: open, overflow: 'hidden' }}>
           <T size={15} weight="semibold" color="#FFFFFF" numberOfLines={1} style={{ width: labelWidth, marginLeft: LABEL_GAP }}>
@@ -173,7 +200,49 @@ const TabButton = forwardRef<View, TabButtonProps>(function TabButton({ icon, la
   );
 });
 
+// The tab's icon plus its move. `play` runs from 0 to 1; every move starts
+// and ends with the icon exactly where it normally sits.
+function MovingIcon({ name, motion, play }: { name: IconName; motion: Motion; play: Animated.Value }) {
+  const at = (inputRange: number[], outputRange: number[] | string[]) => play.interpolate({ inputRange, outputRange });
+
+  const transform =
+    motion === 'hop'
+      ? // Two small hops, the second lower than the first.
+        [{ translateY: at([0, 0.28, 0.55, 0.75, 1], [0, -6, 0, -2.5, 0]) }, { scaleY: at([0, 0.28, 0.55, 0.65, 1], [1, 1.06, 0.9, 1, 1]) }]
+      : motion === 'wiggle'
+        ? // The clipboard is shaken side to side, settling down.
+          [{ rotate: at([0, 0.18, 0.4, 0.62, 0.82, 1], ['0deg', '-14deg', '11deg', '-7deg', '3deg', '0deg']) }]
+        : motion === 'pop'
+          ? // The group swells for a moment.
+            [{ scale: at([0, 0.35, 0.65, 1], [1, 1.24, 0.94, 1]) }]
+          : motion === 'rise'
+            ? // The arrow drops back and climbs up into place.
+              [{ translateX: at([0, 0.02, 0.6, 1], [0, -5, 1, 0]) }, { translateY: at([0, 0.02, 0.6, 1], [0, 5, -1, 0]) }]
+            : [];
+
+  return (
+    <Animated.View style={{ width: 20, height: 20, transform }}>
+      <Icon name={name} size={20} color={colors.pill} />
+      {motion === 'flip' ? (
+        // A copy of the book's right-hand page that turns over onto the left.
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.page,
+            { opacity: at([0, 0.02, 0.97, 1], [0, 1, 1, 0]), transform: [{ scaleX: at([0, 0.5, 1], [1, 0.03, -1]) }] },
+          ]}
+        >
+          <Svg width={10} height={20} viewBox="12 0 12 24" fill="#FFFFFF" stroke={colors.pill} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M12 6c4.5-2 7.5-2 10-.5V19c-2.5-1.5-5.5-1.5-10 .5z" />
+          </Svg>
+        </Animated.View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  page: { position: 'absolute', left: 10, top: 0, width: 10, height: 20, transformOrigin: 'left center' },
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: {
     flexDirection: 'row',
