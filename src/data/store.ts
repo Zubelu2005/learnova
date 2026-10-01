@@ -408,6 +408,24 @@ export function setFirstName(name: string): void {
   update((s) => ({ ...s, firstName: trimmed || null }));
 }
 
+// Erases everything saved on this phone and goes back to a fresh start.
+export async function resetAll(): Promise<void> {
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  state = { ...initialState, sessions: {}, answers: [], review: {}, plans: {}, mocks: {}, outbox: { sessions: [], answers: [] } };
+  emit();
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
+    if (keys.length) await AsyncStorage.multiRemove(keys);
+    written.clear();
+    storageProblem = false;
+  } catch {
+    // Couldn't clear storage: the next save overwrites it anyway.
+  }
+}
+
 // A session stays in the outbox if it was finished after it was sent, so the
 // finish time still reaches the server.
 export function markSynced(sent: { id: string; finishedAt?: string }[], answerIds: string[]): void {

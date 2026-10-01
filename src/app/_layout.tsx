@@ -60,6 +60,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
+        <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="exam/[attemptId]" options={{ gestureEnabled: false, animation: 'fade', contentStyle: { backgroundColor: '#FFFFFF' } }} />
         <Stack.Screen name="results/[attemptId]" options={{ gestureEnabled: false }} />
       </Stack>

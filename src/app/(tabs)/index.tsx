@@ -2,9 +2,10 @@
 
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { Logo } from '@/components/Logo';
 import { Sheet } from '@/components/Sheet';
 import { T } from '@/components/Text';
 import { Bar, Button, Card, DoneChip, Row, Screen, SectionHeader } from '@/components/ui';
@@ -12,9 +13,9 @@ import { EXAM_NAMES, getTopic, SUBJECTS } from '@/content';
 import { EXAM_DATES } from '@/content/exam-dates';
 import { buildPlan, isTaskDone } from '@/data/plan';
 import { streak } from '@/data/stats';
-import { hasStorageProblem, savePlan, setFirstName, useAppState, type AppState, type PlanTask } from '@/data/store';
+import { hasStorageProblem, savePlan, useAppState, type AppState, type PlanTask } from '@/data/store';
 import { daysBetween, lagosDay } from '@/lib/dates';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -60,19 +61,27 @@ export default function TodayScreen() {
   return (
     <Screen tabs gap={18}>
       <View style={styles.header}>
-        <View style={styles.hello}>
-          <View style={styles.avatar}>
-            {initials ? (
-              <T size={13} weight="bold" color={colors.deepGreen}>
-                {initials}
-              </T>
-            ) : (
-              <Icon name="user" size={18} color={colors.deepGreen} />
-            )}
-          </View>
-          <T size={15} weight="medium">
-            {state.firstName ? `Hello, ${state.firstName}` : 'Hello'}
-          </T>
+        <View style={styles.headerLeft}>
+          <Logo size={44} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open your profile"
+            onPress={() => router.push('/profile')}
+            style={({ pressed }) => [styles.hello, pressed && { opacity: 0.8 }]}
+          >
+            <View style={styles.avatar}>
+              {initials ? (
+                <T size={13} weight="bold" color={colors.deepGreen}>
+                  {initials}
+                </T>
+              ) : (
+                <Icon name="user" size={18} color={colors.deepGreen} />
+              )}
+            </View>
+            <T size={15} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {state.firstName ? `Hello, ${state.firstName}` : 'Hello'}
+            </T>
+          </Pressable>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -100,8 +109,6 @@ export default function TodayScreen() {
           </T>
         </Card>
       ) : null}
-
-      {state.firstName ? null : <NameCard />}
 
       <T size={32} lh={38} weight="semibold" style={{ letterSpacing: -0.6, marginTop: 4 }}>
         Let’s get you{'\n'}
@@ -206,31 +213,9 @@ export default function TodayScreen() {
   );
 }
 
-function NameCard() {
-  const [name, setName] = useState('');
-  return (
-    <Card>
-      <T size={16} weight="bold">
-        What should we call you?
-      </T>
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        placeholder="Your first name"
-        placeholderTextColor={colors.headlineGrey}
-        autoCapitalize="words"
-        maxLength={40}
-        returnKeyType="done"
-        onSubmitEditing={() => setFirstName(name)}
-        style={styles.input}
-      />
-      <Button title="Save" onPress={() => setFirstName(name)} disabled={!name.trim()} height={46} />
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   hello: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -280,15 +265,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     gap: 2,
-  },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    color: colors.ink,
   },
 });

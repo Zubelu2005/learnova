@@ -4,6 +4,7 @@
 // in, and the tab's icon does a small move of its own (the home icon hops,
 // the book turns a page, and so on).
 
+import { Redirect } from 'expo-router';
 import {
   defaultTabsSlotRender,
   TabList,
@@ -20,6 +21,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { T } from '@/components/Text';
+import { useAppState } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
 const PILL_MS = 280;
@@ -45,6 +47,10 @@ function useReducedMotion(): boolean {
 }
 
 export default function TabLayout() {
+  // A student who hasn't given a name yet starts at the welcome screen.
+  const named = !!useAppState().firstName;
+  if (!named) return <Redirect href="/welcome" />;
+
   return (
     <Tabs>
       <TabSlot
