@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Exam Prep",
-    "slug": "exam-prep",
+    "name": "Learnova",
+    "slug": "learnova",
     "version": "0.1.0",
-    "scheme": "examprep",
+    "scheme": "learnova",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

@@ -15,7 +15,7 @@ battles. It takes about 20 minutes to set up.
 ## Set it up
 
 1. **Create a free account** at [supabase.com](https://supabase.com).
-2. **Create a project.** Call it `exam-prep`. Choose a strong database password and save it somewhere safe. For the region, pick the one closest to Nigeria in the list (usually a European one such as London).
+2. **Create a project.** Call it `learnova`. Choose a strong database password and save it somewhere safe. For the region, pick the one closest to Nigeria in the list (usually a European one such as London).
 3. **Create the database.** Open the **SQL Editor**, start a new query, paste everything from `migrations/0001_initial_schema.sql` and run it. Then do the same with `seed.sql`. In the **Table Editor** you should now see tables such as `profiles`, `questions` and `groups`.
 4. **Turn on sign-in.** In **Authentication**, enable:
    - **Email** sign-in with one-time codes (free).

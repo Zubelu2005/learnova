@@ -1,4 +1,4 @@
-# Exam Prep
+# Learnova
 
 A practice app for Nigerian students preparing for the UTME (JAMB), WAEC, NECO
 and Post-UTME. Built with React Native and Expo, so one codebase runs on

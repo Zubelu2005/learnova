@@ -79,7 +79,7 @@ export type AppState = {
 // queue, and one per month for answers, sessions and mocks. Android can't
 // read back a single entry over about 2 MB, so one big entry would
 // eventually lose a heavy user's history.
-const PREFIX = 'exam-prep/v1/';
+const PREFIX = 'learnova/v1/';
 const MAIN_KEY = `${PREFIX}main`;
 const BUCKETS = ['answers', 'sessions', 'mocks'] as const;
 type BucketName = (typeof BUCKETS)[number];

@@ -1,5 +1,5 @@
 -- =====================================================================
--- Exam prep app: initial database schema for Supabase (PostgreSQL)
+-- Learnova: initial database schema for Supabase (PostgreSQL)
 --
 -- Run this once in the Supabase SQL editor (or with `supabase db push`).
 -- It creates every table, the security rules (Row Level Security), the
