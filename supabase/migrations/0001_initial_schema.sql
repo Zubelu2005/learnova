@@ -59,10 +59,15 @@ create table public.subjects (
   is_launch_subject boolean not null default false
 );
 
+-- Schools a student can aim for: universities and polytechnics. The same
+-- list is bundled in the app (src/content/schools.ts) so it can be searched
+-- offline; seed_generated.sql is made from it.
 create table public.universities (
   id               text primary key,     -- 'unilag'
   name             text not null,
-  short_name       text not null,
+  short_name       text not null,        -- the name students use, e.g. UNILAG; '' if there isn't one
+  state            text,
+  kind             text check (kind in ('federal', 'state', 'private', 'poly')),
   post_utme_format jsonb                 -- e.g. {"questions": 40, "minutes": 60, "sections": ["english", "maths", "general"]}
 );
 
@@ -218,7 +223,8 @@ create table public.profiles (
   class_level          text check (class_level in ('SS1', 'SS2', 'SS3', 'Finished school')),
   age_band             text not null check (age_band in ('under_18', '18_plus')),
   target_university_id text references public.universities(id),
-  target_course        text,
+  target_school_name   text check (char_length(target_school_name) <= 80),  -- a school the student typed because it wasn't in the list
+  target_course        text check (char_length(target_course) <= 80),
   exam_year            int,
   show_on_leaderboards boolean not null default true,
   daily_reminder       time,

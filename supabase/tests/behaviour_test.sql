@@ -1,4 +1,4 @@
--- Behaviour tests. Run after supabase_stub.sql, the migration and seed.sql.
+-- Behaviour tests. Run after supabase_stub.sql, the migration, seed.sql and seed_generated.sql.
 -- Each block acts as a user (set role + request.jwt.claim.sub) and checks
 -- what that user can and cannot do. Any failed check stops the run.
 \set ON_ERROR_STOP 1
@@ -32,7 +32,7 @@ end $$;
 set role authenticated;
 set request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';  -- writer
 do $$ begin
-  assert (select count(*) from public.questions where status = 'draft') = 1;
+  assert (select count(*) from public.questions where status = 'draft' and author_id = auth.uid()) = 1;
   raise notice 'ok: the writer can see their draft';
 end $$;
 do $$ begin
@@ -390,6 +390,56 @@ begin
   assert (select count(*) from public.battle_scores('99999999-0000-0000-0000-000000000001')) = 1;
   assert (select display_name from public.battle_scores('99999999-0000-0000-0000-000000000001')) = 'Kemi A.';
   raise notice 'ok: battle answers lock in, reveal after closing, and scores only show closed questions';
+end $$;
+reset role;
+
+\echo '--- 10. Accounts: what the app saves at sign-up, and what a second phone reads back'
+-- (needs seed_generated.sql: the full school list and the sample questions)
+select id as maths_q from public.questions where subject_id = 'mathematics' order by id limit 1 \gset
+select id as right_opt from public.question_options where question_id = :'maths_q' and is_correct \gset
+select id as wrong_opt from public.question_options where question_id = :'maths_q' and not is_correct order by label limit 1 \gset
+select topic_id as maths_topic from public.questions where id = :'maths_q' \gset
+do $$ begin
+  assert (select count(*) from public.universities) >= 281, 'the school list is loaded';
+  assert (select status from public.questions where subject_id = 'mathematics' limit 1) = 'draft', 'sample questions are drafts, not live';
+  raise notice 'ok: schools and sample questions are in the database';
+end $$;
+
+set role authenticated;
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';  -- Dayo, an adult
+-- a school typed by hand, and one picked from the list
+update public.profiles set target_university_id = null, target_school_name = 'Dayo College of Technology' where id = auth.uid();
+update public.profiles set target_university_id = 'futa', target_school_name = null, class_level = 'Finished school' where id = auth.uid();
+insert into public.student_exams (student_id, exam_id) values (auth.uid(), 'UTME'), (auth.uid(), 'WASSCE') on conflict do nothing;
+delete from public.student_subjects where student_id = auth.uid();
+insert into public.student_subjects (student_id, exam_id, subject_id)
+select auth.uid(), e, s from unnest(array['UTME', 'WASSCE']) e, unnest(array['english', 'mathematics']) s;
+-- practice on a sample (draft) question, saved the way the app sends it
+insert into public.practice_sessions (id, student_id, kind, subject_id, topic_id, started_at, finished_at, correct_count, question_count)
+values ('77777777-0000-0000-0000-000000000001', auth.uid(), 'topic_set', 'mathematics', :'maths_topic', now() - interval '5 minutes', now(), 1, 2);
+insert into public.answers (id, session_id, student_id, question_id, option_id, time_ms, answered_at) values
+  ('77777777-0000-0000-0000-0000000000a1', '77777777-0000-0000-0000-000000000001', auth.uid(), :'maths_q', :'wrong_opt', 9000, now() - interval '4 minutes'),
+  ('77777777-0000-0000-0000-0000000000a2', '77777777-0000-0000-0000-000000000001', auth.uid(), :'maths_q', :'right_opt', 7000, now() - interval '3 minutes');
+-- sending the same answer again (a retry after a bad connection) changes nothing
+insert into public.answers (id, session_id, student_id, question_id, option_id, time_ms, answered_at) values
+  ('77777777-0000-0000-0000-0000000000a2', '77777777-0000-0000-0000-000000000001', auth.uid(), :'maths_q', :'right_opt', 7000, now() - interval '3 minutes')
+on conflict (id) do nothing;
+do $$ begin
+  assert (select target_university_id from public.profiles where id = auth.uid()) = 'futa';
+  assert (select count(*) from public.student_subjects where student_id = auth.uid()) = 4;
+  assert (select count(*) from public.answers where session_id = '77777777-0000-0000-0000-000000000001') = 2;
+  assert (select is_correct from public.answers where id = '77777777-0000-0000-0000-0000000000a1') = false;
+  assert (select is_correct from public.answers where id = '77777777-0000-0000-0000-0000000000a2') = true;
+  assert (select step from public.review_queue where student_id = auth.uid()) = 1, 'missed then right: the question moved on one step';
+  assert (select count(*) from public.practice_sessions where id = '77777777-0000-0000-0000-000000000001') = 1;
+  raise notice 'ok: profile, exams, subjects, a session and its answers are saved and can be read back by their owner';
+end $$;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';  -- another student
+do $$ begin
+  assert (select count(*) from public.answers where session_id = '77777777-0000-0000-0000-000000000001') = 0;
+  assert (select count(*) from public.practice_sessions where id = '77777777-0000-0000-0000-000000000001') = 0;
+  assert (select count(*) from public.student_exams where student_id = '33333333-3333-3333-3333-333333333333') = 0;
+  raise notice 'ok: another student cannot read any of it';
 end $$;
 reset role;
 
