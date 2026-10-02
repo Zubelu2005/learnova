@@ -51,7 +51,7 @@ export default function ReviewScreen() {
           <Pressable
             key={f}
             accessibilityRole="tab"
-            accessibilityState={{ selected: filter === f }}
+            aria-selected={filter === f}
             onPress={() => setFilter(f)}
             style={[styles.segmentItem, filter === f && styles.segmentOn]}
           >

@@ -178,7 +178,7 @@ function Exam({ attempt }: { attempt: MockAttempt }) {
                   <Pressable
                     key={p.subjectId}
                     accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
+                    aria-selected={on}
                     onPress={() => goTo(i, i === paperIndex ? index : 0)}
                     style={[styles.tab, on && styles.tabOn]}
                   >
@@ -222,7 +222,7 @@ function Exam({ attempt }: { attempt: MockAttempt }) {
                 <Pressable
                   key={o.id}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: sel }}
+                  aria-checked={sel}
                   onPress={() => pick(o.id)}
                   style={[styles.option, sel && styles.optionOn]}
                 >
@@ -243,7 +243,7 @@ function Exam({ attempt }: { attempt: MockAttempt }) {
                 Previous
               </T>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityState={{ selected: flagged }} onPress={toggleFlag} style={[styles.navBtn, { borderColor: exam.flagBorder }]}>
+            <Pressable accessibilityRole="button" aria-selected={flagged} onPress={toggleFlag} style={[styles.navBtn, { borderColor: exam.flagBorder }]}>
               <Icon name="flag" size={16} color={exam.flagText} strokeWidth={2} />
               <T size={14} weight="semibold" color={exam.flagText}>
                 {flagged ? 'Unflag' : 'Flag'}

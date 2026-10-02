@@ -126,7 +126,7 @@ export default function MocksScreen() {
             <Pressable
               key={e}
               accessibilityRole="tab"
-              accessibilityState={{ selected: paperExam === e }}
+              aria-selected={paperExam === e}
               onPress={() => setPaperExam(e)}
               style={[styles.segmentItem, paperExam === e && styles.segmentOn]}
             >

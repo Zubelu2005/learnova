@@ -117,7 +117,7 @@ export function Button({ title, onPress, kind = 'dark', icon, disabled, style, h
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

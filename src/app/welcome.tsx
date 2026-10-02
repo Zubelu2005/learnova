@@ -1,6 +1,5 @@
 // Welcome: the first screen a new student sees. They give a first name and
-// go straight to Today. (Choosing exams, subjects and a target school comes
-// with sign-in.)
+// move on to the setup steps (exams, subjects, target school, about you).
 
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
@@ -24,7 +23,7 @@ export default function WelcomeScreen() {
   const [name, setName] = useState('');
 
   // Once there is a name, this student has been welcomed already.
-  if (state.firstName) return <Redirect href="/" />;
+  if (state.firstName) return <Redirect href={state.setupDone ? '/' : '/setup/exams'} />;
 
   const save = () => {
     if (name.trim()) setFirstName(name);

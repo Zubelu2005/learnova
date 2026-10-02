@@ -63,9 +63,22 @@ export type MockAttempt = {
   timeUsedSec?: number;
 };
 
+export type ClassLevel = 'SS1' | 'SS2' | 'SS3' | 'Finished school';
+export type AgeBand = 'under_18' | '18_plus';
+// id is the school's id in content/schools.ts, or null for one the student typed.
+export type TargetSchool = { id: string | null; name: string };
+
 export type AppState = {
   v: 1;
   firstName: string | null;
+  // First-time setup. setupDone is false until the student finishes it.
+  setupDone: boolean;
+  exams: ExamId[];
+  examYear: number;
+  targetSchool: TargetSchool | null;
+  targetCourse: string | null;
+  classLevel: ClassLevel | null;
+  ageBand: AgeBand | null;
   subjects: SubjectId[];
   sessions: Record<string, Session>;
   answers: Answer[];
@@ -86,9 +99,22 @@ type BucketName = (typeof BUCKETS)[number];
 const monthOf = (iso: string) => iso.slice(0, 7);
 const PLAN_DAYS_KEPT = 30;
 
+// The exams run from about April to July, so from July onwards the next
+// sitting is the following year's.
+export function defaultExamYear(now: Date = new Date()): number {
+  return now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+}
+
 export const initialState: AppState = {
   v: 1,
   firstName: null,
+  setupDone: false,
+  exams: ['UTME'],
+  examYear: defaultExamYear(),
+  targetSchool: null,
+  targetCourse: null,
+  classLevel: null,
+  ageBand: null,
   // A common UTME science combination until onboarding lets students choose.
   subjects: ['english', 'mathematics', 'physics', 'chemistry'],
   sessions: {},
@@ -401,6 +427,41 @@ export function savePlan(day: Day, tasks: PlanTask[]): void {
     const plans = Object.fromEntries(Object.entries(s.plans).filter(([d]) => d >= oldest));
     return { ...s, plans: { ...plans, [day]: tasks } };
   });
+}
+
+// ---------------------------------------------------------------------------
+// First-time setup (also used from Profile to change an answer later)
+// ---------------------------------------------------------------------------
+
+export function setExams(exams: ExamId[], examYear: number): void {
+  update((s) => ({ ...s, exams, examYear }));
+}
+
+// Use of English is compulsory for the UTME, so it is always kept. When the
+// subjects change, today's saved plan is dropped so Today builds a new one
+// from the new subjects.
+export function setSubjects(subjects: SubjectId[]): void {
+  const unique = Array.from(new Set<SubjectId>(['english', ...subjects]));
+  update((s) => {
+    if (unique.length === s.subjects.length && unique.every((id, i) => id === s.subjects[i])) return s;
+    const plans = { ...s.plans };
+    delete plans[lagosDay()];
+    return { ...s, subjects: unique, plans };
+  });
+}
+
+export function setTarget(school: TargetSchool | null, course: string): void {
+  update((s) => ({ ...s, targetSchool: school, targetCourse: course.trim().slice(0, 80) || null }));
+}
+
+// The age band decides which study groups a student can see, so once setup
+// is finished it can't be changed from the app (only by an admin).
+export function setAbout(classLevel: ClassLevel | null, ageBand: AgeBand | null): void {
+  update((s) => ({ ...s, classLevel, ageBand: s.setupDone ? s.ageBand : ageBand }));
+}
+
+export function finishSetup(): void {
+  update((s) => (s.setupDone ? s : { ...s, setupDone: true }));
 }
 
 export function setFirstName(name: string): void {

@@ -165,7 +165,7 @@ export default function PracticeScreen() {
             <Pressable
               key={o.id}
               accessibilityRole="radio"
-              accessibilityState={{ checked: isPicked, disabled: checked }}
+              aria-checked={isPicked} aria-disabled={checked}
               disabled={checked}
               onPress={() => setPicked(o.id)}
               style={[styles.option, optionStyle[state]]}

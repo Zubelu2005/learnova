@@ -1,0 +1,365 @@
+// Schools a student can choose as their first choice.
+//
+// Source: Wikipedia's "List of universities in Nigeria" and "List of
+// polytechnics in Nigeria", read on 2 October 2026. Still to add: private
+// polytechnics and colleges of education. Before launch, check the whole
+// list against JAMB's own list of institutions, because schools are renamed
+// and added often. A student whose school is missing can type its name.
+
+export type SchoolKind = 'federal' | 'state' | 'private' | 'poly';
+
+export type School = {
+  id: string;
+  name: string;
+  short: string; // the name students use, e.g. UNILAG; '' if there isn't a common one
+  state: string;
+  kind: SchoolKind;
+};
+
+type Row = [name: string, short: string, state: string];
+
+const FEDERAL: Row[] = [
+  ['African Aviation and Aerospace University', 'AAAU', 'Abuja'],
+  ['Abubakar Tafawa Balewa University', 'ATBU', 'Bauchi'],
+  ['Adeyemi Federal University of Education', 'AFUED', 'Ondo'],
+  ['Admiralty University, Ibusa', 'ADUN', 'Delta'],
+  ['Ahmadu Bello University', 'ABU', 'Kaduna'],
+  ['Air Force Institute of Technology', 'AFIT', 'Kaduna'],
+  ['Alex Ekwueme Federal University, Ndufu-Alike Ikwo', 'AE-FUNAI', 'Ebonyi'],
+  ['Alvan Ikoku Federal University of Education', 'AIFUE', 'Imo'],
+  ['Bayero University', 'BUK', 'Kano'],
+  ['Federal University Birnin Kebbi', 'FUBK', 'Kebbi'],
+  ['Federal University Dutse', 'FUD', 'Jigawa'],
+  ['Federal University Dutsin-Ma', 'FUDMA', 'Katsina'],
+  ['Federal University Gashua', 'FUGASHUA', 'Yobe'],
+  ['Federal University Gusau', 'FUGUS', 'Zamfara'],
+  ['Federal University Kashere', 'FUK', 'Gombe'],
+  ['Federal University Lokoja', 'FUL', 'Kogi'],
+  ['Federal University Lafia', 'FULAFIA', 'Nasarawa'],
+  ['Federal University of Agriculture, Abeokuta', 'FUNAAB', 'Ogun'],
+  ['Federal University of Agriculture, Mubi', '', 'Adamawa'],
+  ['Federal University of Agriculture, Zuru', 'FUAZ', 'Kebbi'],
+  ['Federal University of Applied Sciences, Kachia', '', 'Kaduna'],
+  ['Federal University of Education, Pankshin', '', 'Plateau'],
+  ['Federal University of Education, Zaria', '', 'Kaduna'],
+  ['Federal University of Health Sciences, Azare', 'FUHSA', 'Bauchi'],
+  ['Federal University of Petroleum Resources, Effurun', 'FUPRE', 'Delta'],
+  ['Federal University of Technology, Akure', 'FUTA', 'Ondo'],
+  ['Federal University of Technology, Ikot Abasi', 'FUTIA', 'Akwa Ibom'],
+  ['Federal University of Technology, Minna', 'FUTMINNA', 'Niger'],
+  ['Federal University of Technology, Owerri', 'FUTO', 'Imo'],
+  ['Federal University of Transportation, Daura', '', 'Katsina'],
+  ['Federal University Otuoke', 'FUO', 'Bayelsa'],
+  ['Federal University Oye-Ekiti', 'FUOYE', 'Ekiti'],
+  ['Federal University Wukari', 'FUW', 'Taraba'],
+  ['Joseph Sarwuan Tarka University', 'JOSTUM', 'Benue'],
+  ['Michael Okpara University of Agriculture, Umudike', 'MOUAU', 'Abia'],
+  ['Modibbo Adama University, Yola', 'MAU', 'Adamawa'],
+  ['National Open University of Nigeria', 'NOUN', 'Lagos'],
+  ['Nigeria Police Academy, Wudil', '', 'Kano'],
+  ['Nigerian Army University, Biu', 'NAUB', 'Borno'],
+  ['Nigerian Defence Academy', 'NDA', 'Kaduna'],
+  ['Nigerian Maritime University', 'NMU', 'Delta'],
+  ['Nnamdi Azikiwe University', 'UNIZIK', 'Anambra'],
+  ['Obafemi Awolowo University', 'OAU', 'Osun'],
+  ['Tai Solarin Federal University of Education', 'TASFUED', 'Ogun'],
+  ['University of Abuja', 'UNIABUJA', 'FCT'],
+  ['University of Benin', 'UNIBEN', 'Edo'],
+  ['University of Calabar', 'UNICAL', 'Cross River'],
+  ['University of Ibadan', 'UI', 'Oyo'],
+  ['University of Ilorin', 'UNILORIN', 'Kwara'],
+  ['University of Jos', 'UNIJOS', 'Plateau'],
+  ['University of Lagos', 'UNILAG', 'Lagos'],
+  ['University of Maiduguri', 'UNIMAID', 'Borno'],
+  ['University of Nigeria, Nsukka', 'UNN', 'Enugu'],
+  ['University of Port Harcourt', 'UNIPORT', 'Rivers'],
+  ['University of Uyo', 'UNIUYO', 'Akwa Ibom'],
+  ['Usmanu Danfodiyo University', 'UDUS', 'Sokoto'],
+  ['Yusuf Maitama Sule Federal University of Education', '', 'Kano'],
+];
+
+const STATE: Row[] = [
+  ['Abdulkadir Kure University', '', 'Niger'],
+  ['Abia State University', 'ABSU', 'Abia'],
+  ['Abiola Ajimobi Technical University', 'TECH-U', 'Oyo'],
+  ['Adamawa State University', 'ADSU', 'Adamawa'],
+  ['Adekunle Ajasin University', 'AAUA', 'Ondo'],
+  ['Akwa Ibom State University', 'AKSU', 'Akwa Ibom'],
+  ['Aliko Dangote University of Science and Technology', 'ADUSTECH', 'Kano'],
+  ['Ambrose Alli University', 'AAU', 'Edo'],
+  ['Bauchi State University', 'BASUG', 'Bauchi'],
+  ['Bayelsa Medical University', 'BMU', 'Bayelsa'],
+  ['Benue State University', 'BSU', 'Benue'],
+  ['Borno State University', 'BOSU', 'Borno'],
+  ['Chukwuemeka Odumegwu Ojukwu University', 'COOU', 'Anambra'],
+  ['Delta State University, Abraka', 'DELSU', 'Delta'],
+  ['Delta State University of Science and Technology, Ozoro', '', 'Delta'],
+  ['Dennis Osadebay University', 'DOU', 'Delta'],
+  ['Ebonyi State University', 'EBSU', 'Ebonyi'],
+  ['Edo State University, Uzairue', 'EDSU', 'Edo'],
+  ['Ekiti State University', 'EKSU', 'Ekiti'],
+  ['Emmanuel Alayande University of Education', '', 'Oyo'],
+  ['Enugu State University of Science and Technology', 'ESUT', 'Enugu'],
+  ['Gombe State University', 'GSU', 'Gombe'],
+  ['Gombe State University of Science and Technology', '', 'Gombe'],
+  ['Ibrahim Badamasi Babangida University', 'IBBUL', 'Niger'],
+  ['Ignatius Ajuru University of Education', 'IAUE', 'Rivers'],
+  ['Imo State University', 'IMSU', 'Imo'],
+  ['Kaduna State University', 'KASU', 'Kaduna'],
+  ['Kebbi State University of Science and Technology', 'KSUSTA', 'Kebbi'],
+  ['Kingsley Ozumba Mbadiwe University', 'KOMU', 'Imo'],
+  ['Kwara State University', 'KWASU', 'Kwara'],
+  ['Prince Abubakar Audu University', 'PAAU', 'Kogi'],
+  ['Ladoke Akintola University of Technology', 'LAUTECH', 'Oyo'],
+  ['Lagos State University', 'LASU', 'Lagos'],
+  ['Lagos State University of Education', 'LASUED', 'Lagos'],
+  ['Lagos State University of Science and Technology', 'LASUSTECH', 'Lagos'],
+  ['Nasarawa State University', 'NSUK', 'Nasarawa'],
+  ['Niger Delta University', 'NDU', 'Bayelsa'],
+  ['Olabisi Onabanjo University', 'OOU', 'Ogun'],
+  ['Olusegun Agagu University of Science and Technology', 'OAUSTECH', 'Ondo'],
+  ['Osun State University', 'UNIOSUN', 'Osun'],
+  ['Plateau State University', 'PLASU', 'Plateau'],
+  ['Rivers State University', 'RSU', 'Rivers'],
+  ['Sule Lamido University', 'SLU', 'Jigawa'],
+  ['Taraba State University', 'TSU', 'Taraba'],
+  ["Umaru Musa Yar'adua University", 'UMYU', 'Katsina'],
+  ['University of Cross River State', 'UNICROSS', 'Cross River'],
+  ['Sokoto State University', 'SSU', 'Sokoto'],
+  ['University of Delta', 'UNIDEL', 'Delta'],
+  ['Yobe State University', 'YSU', 'Yobe'],
+  ['Yusuf Maitama Sule University', 'YUMSUK', 'Kano'],
+  ['Zamfara State University', 'ZSU', 'Zamfara'],
+];
+
+const PRIVATE: Row[] = [
+  ['Achievers University', '', 'Ondo'],
+  ['Adeleke University', '', 'Osun'],
+  ['Afe Babalola University', 'ABUAD', 'Ekiti'],
+  ['African University of Science and Technology', 'AUST', 'FCT'],
+  ['Ahman Pategi University', '', 'Kwara'],
+  ['Ajayi Crowther University', 'ACU', 'Oyo'],
+  ['Al-Ansar University, Maiduguri', '', 'Borno'],
+  ['Al-Hikmah University', '', 'Kwara'],
+  ['Al-Qalam University', '', 'Katsina'],
+  ['American University of Nigeria', 'AUN', 'Adamawa'],
+  ['Anchor University', '', 'Lagos'],
+  ['Arthur Jarvis University', '', 'Cross River'],
+  ['Ave Maria University', '', 'Nasarawa'],
+  ['Babcock University', '', 'Ogun'],
+  ['Baze University', '', 'FCT'],
+  ['Bells University of Technology', '', 'Ogun'],
+  ['Benson Idahosa University', 'BIU', 'Edo'],
+  ['Bowen University', '', 'Osun'],
+  ['Bingham University', '', 'Nasarawa'],
+  ['Caleb University', '', 'Lagos'],
+  ['Caritas University', '', 'Enugu'],
+  ['CETEP City University', '', 'Lagos'],
+  ['Chrisland University', '', 'Ogun'],
+  ['Christopher University', '', 'Ogun'],
+  ['Clifford University', '', 'Abia'],
+  ['Coal City University', '', 'Enugu'],
+  ['Covenant University', '', 'Ogun'],
+  ['Crawford University', '', 'Ogun'],
+  ['Crescent University', '', 'Ogun'],
+  ['Dominican University, Ibadan', '', 'Oyo'],
+  ['Edwin Clark University', '', 'Delta'],
+  ['Elizade University', '', 'Ondo'],
+  ['Evangel University, Akaeze', '', 'Ebonyi'],
+  ['Fountain University', '', 'Osun'],
+  ['Godfrey Okoye University', 'GOUNI', 'Enugu'],
+  ['Greenfield University', '', 'Kaduna'],
+  ['Gregory University', '', 'Abia'],
+  ['Hallmark University', '', 'Ogun'],
+  ['Hezekiah University', '', 'Imo'],
+  ['Igbinedion University', '', 'Edo'],
+  ['Joseph Ayo Babalola University', 'JABU', 'Osun'],
+  ['Khadija University', '', 'Jigawa'],
+  ['Kings University', '', 'Osun'],
+  ['Koladaisi University', '', 'Oyo'],
+  ['Kwararafa University', '', 'Taraba'],
+  ['Landmark University', '', 'Kwara'],
+  ['Lead City University', '', 'Oyo'],
+  ['Madonna University', '', 'Rivers'],
+  ['McPherson University', '', 'Ogun'],
+  ['Mewar University', '', 'Nasarawa'],
+  ['Michael and Cecilia Ibru University', '', 'Delta'],
+  ['Mountain Top University', 'MTU', 'Ogun'],
+  ['Mudiame University', '', 'Edo'],
+  ['Nigerian University of Technology and Management', 'NUTM', 'Lagos'],
+  ['Nile University of Nigeria', '', 'FCT'],
+  ['Nok University, Kachia', '', 'Kaduna'],
+  ['Novena University', '', 'Delta'],
+  ['Obong University', '', 'Akwa Ibom'],
+  ['Oduduwa University', '', 'Osun'],
+  ['PAMO University of Medical Sciences', '', 'Rivers'],
+  ['Pan-Atlantic University', 'PAU', 'Lagos'],
+  ['Paul University', '', 'Anambra'],
+  ['Peaceland University', '', 'Enugu'],
+  ['Precious Cornerstone University', '', 'Oyo'],
+  ["Redeemer's University", 'RUN', 'Osun'],
+  ['Renaissance University', '', 'Enugu'],
+  ['Rhema University', '', 'Abia'],
+  ['Ritman University', '', 'Akwa Ibom'],
+  ['Salem University', '', 'Kogi'],
+  ['Sam Maris University', '', 'Ondo'],
+  ['Samuel Adegboyega University', '', 'Edo'],
+  ['Skyline University', '', 'Kano'],
+  ['Summit University', '', 'Kwara'],
+  ['Veritas University, Abuja', '', 'FCT'],
+  ['Wesley University', '', 'Ondo'],
+  ['Western Delta University', '', 'Delta'],
+  ['Westland University', '', 'Osun'],
+  ['University of Mkar', '', 'Benue'],
+  ['James Hope University', '', 'Lagos'],
+  ['Legacy University, Okija', '', 'Anambra'],
+];
+
+const POLYTECHNICS: Row[] = [
+  ['Akanu Ibiam Federal Polytechnic', '', 'Ebonyi'],
+  ['Auchi Polytechnic', '', 'Edo'],
+  ['Federal Polytechnic, Ekowe', '', 'Bayelsa'],
+  ['Federal Polytechnic, Idah', '', 'Kogi'],
+  ['Federal Polytechnic, Ile-Oluji', '', 'Ondo'],
+  ['Federal Polytechnic, Kabo', '', 'Kano'],
+  ['Federal Polytechnic, Kaltungo', '', 'Gombe'],
+  ['Federal Polytechnic, Kaura-Namoda', '', 'Zamfara'],
+  ['Federal Polytechnic, Ngodo Isuochi', '', 'Abia'],
+  ['Federal Polytechnic of Oil and Gas, Bonny', '', 'Rivers'],
+  ['Federal Polytechnic, Oko', '', 'Anambra'],
+  ['Federal Polytechnic, Ado-Ekiti', '', 'Ekiti'],
+  ['Federal Polytechnic, Ayede', '', 'Oyo'],
+  ['Federal Polytechnic, Bali', '', 'Taraba'],
+  ['Federal Polytechnic, Bauchi', '', 'Bauchi'],
+  ['Federal Polytechnic, Bida', '', 'Niger'],
+  ['Federal Polytechnic, Damaturu', '', 'Yobe'],
+  ['Federal Polytechnic, Daura', '', 'Katsina'],
+  ['Federal Polytechnic, Ede', '', 'Osun'],
+  ['Federal Polytechnic, Ilaro', '', 'Ogun'],
+  ['Federal Polytechnic, Monguno', '', 'Borno'],
+  ['Federal Polytechnic, Mubi', '', 'Adamawa'],
+  ['Federal Polytechnic, Nasarawa', '', 'Nasarawa'],
+  ['Federal Polytechnic, Nekede', '', 'Imo'],
+  ['Federal Polytechnic, Nyak Shendam', '', 'Plateau'],
+  ['Federal Polytechnic, Offa', '', 'Kwara'],
+  ['Federal Polytechnic, Ohodo', '', 'Enugu'],
+  ['Federal Polytechnic, Orogun', '', 'Delta'],
+  ['Federal Polytechnic, Ugep', '', 'Cross River'],
+  ['Federal Polytechnic, Ukana', '', 'Akwa Ibom'],
+  ['Federal Polytechnic, Wannune', '', 'Benue'],
+  ['Hussaini Adamu Federal Polytechnic', '', 'Jigawa'],
+  ['Kaduna Polytechnic', 'KADPOLY', 'Kaduna'],
+  ['Maritime Academy of Nigeria', '', 'Akwa Ibom'],
+  ['National Institute of Construction Technology and Management', '', 'Edo'],
+  ['Nigerian Army College of Environmental Science and Technology', '', 'Benue'],
+  ['Nigerian College of Aviation Technology', '', 'Kaduna'],
+  ['Petroleum Training Institute', 'PTI', 'Delta'],
+  ['Waziri Umaru Federal Polytechnic', '', 'Kebbi'],
+  ['Yaba College of Technology', 'YABATECH', 'Lagos'],
+  ['Abdu Gusau Polytechnic', '', 'Zamfara'],
+  ['Ogbonnaya Onu Polytechnic (Abia State Polytechnic)', '', 'Abia'],
+  ['Abraham Adesanya Polytechnic', '', 'Ogun'],
+  ['Abubakar Tatari Ali Polytechnic', '', 'Bauchi'],
+  ['Adamawa State Polytechnic', '', 'Adamawa'],
+  ['Adeseun Ogundoyin Polytechnic', '', 'Oyo'],
+  ['Akawe Torkula Polytechnic', '', 'Benue'],
+  ['Akwa Ibom State College of Arts and Science', '', 'Akwa Ibom'],
+  ['Akwa Ibom State Polytechnic', '', 'Akwa Ibom'],
+  ['Anambra State Polytechnic', '', 'Anambra'],
+  ['Bayelsa State Polytechnic', '', 'Bayelsa'],
+  ['Benue State Polytechnic', '', 'Benue'],
+  ['Binyaminu Usman Polytechnic', '', 'Jigawa'],
+  ['College of Administration, Management and Technology, Potiskum', '', 'Yobe'],
+  ['College of Agriculture, Science and Technology, Gujba', '', 'Yobe'],
+  ['College of Agriculture, Science and Technology, Lafia', '', 'Nasarawa'],
+  ['Cross River Institute of Technology and Management', '', 'Cross River'],
+  ['D.S. Adegbenro ICT Polytechnic, Itori-Ewekoro', '', 'Ogun'],
+  ['Delta State Maritime Polytechnic', '', 'Delta'],
+  ['Delta State Polytechnic, Ogwashi-Uku', '', 'Delta'],
+  ['Delta State Polytechnic, Otefe-Oghara', '', 'Delta'],
+  ['Edo State Polytechnic, Usen', '', 'Edo'],
+  ['Ekiti State College of Agriculture and Technology', '', 'Ekiti'],
+  ['Gateway Polytechnic, Saapade', '', 'Ogun'],
+  ['Gombe State Polytechnic', '', 'Gombe'],
+  ['Hassan Usman Katsina Polytechnic', '', 'Katsina'],
+  ['Imo State Polytechnic', '', 'Imo'],
+  ['Institute of Management and Technology, Enugu', 'IMT', 'Enugu'],
+  ['Isa Mustapha Agwai Polytechnic, Lafia', '', 'Nasarawa'],
+  ['Jigawa State Polytechnic', '', 'Jigawa'],
+  ['Kano State Polytechnic', '', 'Kano'],
+  ['Katsina Institute of Technology and Management', '', 'Katsina'],
+  ['Kebbi State Polytechnic', '', 'Kebbi'],
+  ['Kenule Beeson Saro-Wiwa Polytechnic, Bori', '', 'Rivers'],
+  ['Kogi State Polytechnic', '', 'Kogi'],
+  ['Kwara State Polytechnic', '', 'Kwara'],
+  ['Mai Idris Alooma Polytechnic, Geidam', '', 'Yobe'],
+  ['Moshood Abiola Polytechnic', 'MAPOLY', 'Ogun'],
+  ['Niger State Polytechnic', '', 'Niger'],
+  ['Nuhu Bamalli Polytechnic', '', 'Kaduna'],
+  ['Ogun State Institute of Technology', '', 'Ogun'],
+  ['Osun State College of Technology', '', 'Osun'],
+  ['Osun State Polytechnic', '', 'Osun'],
+  ['Oyo State College of Agriculture and Technology', '', 'Oyo'],
+  ['Plateau State Polytechnic', '', 'Plateau'],
+  ['Captain Elechi Amadi Polytechnic', '', 'Rivers'],
+  ['Ramat Polytechnic', '', 'Borno'],
+  ['Rufus Giwa Polytechnic', '', 'Ondo'],
+  ['Taraba State Polytechnic', '', 'Taraba'],
+  ['The Oke-Ogun Polytechnic', '', 'Oyo'],
+  ['The Polytechnic, Ibadan', '', 'Oyo'],
+  ['The Polytechnic, Iresi', '', 'Osun'],
+  ['Umaru Ali Shinkafi Polytechnic', '', 'Sokoto'],
+];
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function build(rows: Row[], kind: SchoolKind): School[] {
+  return rows.map(([name, short, state]) => ({ id: slug(short || name), name, short, state, kind }));
+}
+
+// Alphabetical by full name, across every kind.
+export const SCHOOLS: School[] = [
+  ...build(FEDERAL, 'federal'),
+  ...build(STATE, 'state'),
+  ...build(PRIVATE, 'private'),
+  ...build(POLYTECHNICS, 'poly'),
+].sort((a, b) => a.name.localeCompare(b.name));
+
+export const SCHOOL_KINDS: { id: SchoolKind | 'all'; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'federal', label: 'Federal' },
+  { id: 'state', label: 'State' },
+  { id: 'private', label: 'Private' },
+  { id: 'poly', label: 'Polytechnics' },
+];
+
+// Well-known schools shown first before the student has typed anything.
+const WELL_KNOWN = [
+  'unilag', 'ui', 'oau', 'unn', 'abu', 'uniben', 'unilorin', 'uniport', 'unizik', 'futa',
+  'futo', 'buk', 'unical', 'unijos', 'lasu', 'oou', 'lautech', 'covenant-university',
+  'babcock-university', 'yabatech', 'kadpoly',
+];
+const wellKnownRank = new Map(WELL_KNOWN.map((id, i) => [id, i]));
+
+// Schools matching what the student typed, best match first: the short name
+// (UNILAG), then the full name, then schools that are only in a state of
+// that name. With nothing typed, the well-known schools come first.
+export function searchSchools(query: string, kind: SchoolKind | 'all'): School[] {
+  const needle = query.trim().toLowerCase();
+  const ofKind = SCHOOLS.filter((s) => kind === 'all' || s.kind === kind);
+  const rank = (s: School): number => {
+    if (needle === '') return wellKnownRank.get(s.id) ?? WELL_KNOWN.length;
+    const short = s.short.toLowerCase();
+    if (short === needle) return 0;
+    if (short.startsWith(needle)) return 1;
+    if (s.name.toLowerCase().includes(needle)) return 2;
+    if (short.includes(needle)) return 3;
+    if (s.state.toLowerCase().includes(needle)) return 4;
+    return -1;
+  };
+  return ofKind
+    .map((s) => ({ s, r: rank(s) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r) // Array.sort is stable, so ties stay alphabetical
+    .map((x) => x.s);
+}

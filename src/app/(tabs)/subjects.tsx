@@ -18,6 +18,8 @@ export default function SubjectsScreen() {
   const [query, setQuery] = useState('');
   const latest = useMemo(() => latestAnswerByQuestion(state.answers), [state.answers]);
   const subjects = state.subjects.filter((s) => availableSubjects().includes(s));
+  // Subjects the student chose that don't have a question pack yet.
+  const waiting = state.subjects.filter((s) => !availableSubjects().includes(s));
 
   const matches = useMemo(() => {
     const qq = query.trim().toLowerCase();
@@ -103,6 +105,22 @@ export default function SubjectsScreen() {
                     </T>
                   </View>
                 </Pressable>
+              );
+            })}
+            {waiting.map((id) => {
+              const meta = SUBJECTS[id];
+              return (
+                <View key={id} accessibilityLabel={`${meta.name}, questions coming soon`} style={[styles.subject, { opacity: 0.7 }]}>
+                  <Bubble icon={meta.icon} tint={meta.tint} ink={meta.ink} size={44} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T size={16} weight="semibold">
+                      {meta.name}
+                    </T>
+                    <T size={12} color={colors.muted}>
+                      Questions coming soon
+                    </T>
+                  </View>
+                </View>
               );
             })}
           </View>

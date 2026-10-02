@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
+import { takeFirstSetRequest } from '@/components/Setup';
 import { Sheet } from '@/components/Sheet';
 import { T } from '@/components/Text';
 import { Bar, Button, Card, DoneChip, Row, Screen, SectionHeader } from '@/components/ui';
@@ -13,7 +14,7 @@ import { EXAM_NAMES, getTopic, SUBJECTS } from '@/content';
 import { EXAM_DATES } from '@/content/exam-dates';
 import { buildPlan, isTaskDone } from '@/data/plan';
 import { streak } from '@/data/stats';
-import { hasStorageProblem, savePlan, useAppState, type AppState, type PlanTask } from '@/data/store';
+import { getState, hasStorageProblem, savePlan, useAppState, type AppState, type PlanTask } from '@/data/store';
 import { daysBetween, lagosDay } from '@/lib/dates';
 import { colors, radius } from '@/theme/tokens';
 
@@ -52,11 +53,32 @@ export default function TodayScreen() {
     if (fresh) savePlan(today, fresh);
   }, [fresh, today]);
 
+  // Coming from "Start my first set" at the end of setup: open today's first
+  // set. It waits a moment so the move from setup to Today finishes first;
+  // otherwise the web's back button would return to the setup screens.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!takeFirstSetRequest()) return;
+      const now = getState();
+      const day = lagosDay();
+      const tasks = now.plans[day] ?? buildPlan(now, day);
+      const first = tasks.find((t) => t.kind === 'topic_set' && !isTaskDone(now, t, day));
+      if (first) openTask(first);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
   const s = useMemo(() => streak(state, today), [state, today]);
   const done = plan.filter((t) => isTaskDone(state, t, today));
   const next = plan.find((t) => !isTaskDone(state, t, today));
   const minutes = plan.reduce((n, t) => n + t.minutes, 0);
   const initials = state.firstName ? state.firstName.slice(0, 1).toUpperCase() : null;
+  // Countdowns only for the exams this student chose, in the year they chose.
+  // The dates are written for 2027, so another year moves them by that many years.
+  const countdowns = EXAM_DATES.filter((e) => state.exams.includes(e.examId)).map((e) => ({
+    ...e,
+    date: `${Number(e.date.slice(0, 4)) + state.examYear - 2027}${e.date.slice(4)}`,
+  }));
 
   return (
     <Screen tabs gap={18}>
@@ -147,25 +169,35 @@ export default function TodayScreen() {
         )}
       </Card>
 
-      <View style={{ flexDirection: 'row', gap: 8 }} accessibilityLabel="Exam countdown">
-        {EXAM_DATES.map((e) => {
-          const days = Math.max(0, daysBetween(today, e.date));
-          return (
-            <View key={e.examId} style={styles.countdown}>
-              <T size={12} weight="semibold" color={colors.muted}>
-                {EXAM_NAMES[e.examId]}
-              </T>
-              <T size={24} lh={30} weight="bold" style={{ fontVariant: ['tabular-nums'] }}>
-                {e.expected ? '~' : ''}
-                {days}
-              </T>
-              <T size={12} color={colors.muted}>
-                days to go
-              </T>
-            </View>
-          );
-        })}
-      </View>
+      {countdowns.length > 0 ? (
+        <View style={{ flexDirection: 'row', gap: 8 }} accessibilityLabel="Exam countdown">
+          {countdowns.map((e) => {
+            const days = daysBetween(today, e.date);
+            return (
+              <View key={e.examId} style={styles.countdown}>
+                <T size={12} weight="semibold" color={colors.muted}>
+                  {EXAM_NAMES[e.examId]} {state.examYear}
+                </T>
+                {days >= 0 ? (
+                  <>
+                    <T size={24} lh={30} weight="bold" style={{ fontVariant: ['tabular-nums'] }}>
+                      {e.expected ? '~' : ''}
+                      {days}
+                    </T>
+                    <T size={12} color={colors.muted}>
+                      {days === 1 ? 'day to go' : 'days to go'}
+                    </T>
+                  </>
+                ) : (
+                  <T size={13} lh={19} color={colors.muted}>
+                    Already started
+                  </T>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       {plan.length > 0 ? (
         <View style={{ gap: 12 }}>

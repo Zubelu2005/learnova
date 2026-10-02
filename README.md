@@ -7,6 +7,7 @@ The server is Supabase, on its free plan.
 
 ## What works now
 
+- **Welcome and setup:** a new student gives a first name, then picks their exams and year, their subjects, a first-choice school (searchable list of 281 universities and polytechnics, or type your own) and course, and their class and age group. Every answer except the age group can be changed later from Profile.
 - **Today:** the day's plan (up to three short tasks), streak, exam countdowns and today's tasks.
 - **Practice:** pick an answer, check it, and the right answer and the explanation appear straight away. Each set ends with a summary.
 - **Review:** missed questions come back after 1 day, then 3 days, then 7 days.
@@ -17,7 +18,9 @@ The server is Supabase, on its free plan.
 
 The questions included are **samples written for testing** (36 across English, Maths, Physics and Chemistry). They're in `src/content/sample-pack.ts`. Your reviewed question bank replaces them.
 
-**Not built yet:** sign-in and onboarding, downloading subject packs from the server, groups, quiz battles, leaderboards (the server side for these is ready), payments and the parent approval link.
+The school list is in `src/content/schools.ts`. It was taken from Wikipedia's lists on 2 October 2026 and must be checked against JAMB's own list before launch.
+
+**Not built yet:** sign-in with an email code (setup answers stay on the phone until then), downloading subject packs from the server, groups, quiz battles, leaderboards (the server side for these is ready), payments and the parent approval link.
 
 ## Run it on your Android phone
 

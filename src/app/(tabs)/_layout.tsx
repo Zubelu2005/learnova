@@ -47,9 +47,11 @@ function useReducedMotion(): boolean {
 }
 
 export default function TabLayout() {
-  // A student who hasn't given a name yet starts at the welcome screen.
-  const named = !!useAppState().firstName;
-  if (!named) return <Redirect href="/welcome" />;
+  // A student who hasn't given a name yet starts at the welcome screen, and
+  // one who hasn't chosen exams and subjects yet goes to the setup steps.
+  const { firstName, setupDone } = useAppState();
+  if (!firstName) return <Redirect href="/welcome" />;
+  if (!setupDone) return <Redirect href="/setup/exams" />;
 
   return (
     <Tabs>
@@ -172,7 +174,7 @@ const TabButton = forwardRef<View, TabButtonProps>(function TabButton({ icon, la
       {...props}
       accessibilityRole="tab"
       accessibilityLabel={label}
-      accessibilityState={{ selected: isFocused }}
+      aria-selected={isFocused}
       style={({ pressed }) => pressed && { opacity: 0.8 }}
     >
       <Animated.View
