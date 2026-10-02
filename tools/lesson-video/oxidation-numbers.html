@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learnova lesson: oxidation numbers</title>
+<style>
+@font-face { font-family: 'Jakarta'; font-weight: 500; src: url('../../node_modules/@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf'); }
+@font-face { font-family: 'Jakarta'; font-weight: 600; src: url('../../node_modules/@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'); }
+@font-face { font-family: 'Jakarta'; font-weight: 700; src: url('../../node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'); }
+html, body { margin: 0; background: #EFF3EC; }
+#stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #EFF3EC; font-family: 'Jakarta', sans-serif; color: #151914; }
+#brand { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+#pulse { position: absolute; width: 200px; height: 200px; top: 230px; border-radius: 46px; border: 6px solid #A8DC5E; box-sizing: border-box; opacity: 0; }
+#tile { position: absolute; width: 200px; height: 200px; top: 230px; z-index: 2; }
+#wordClip { position: absolute; top: 230px; height: 200px; overflow: hidden; }
+#word { position: absolute; left: 0; top: 0; height: 200px; display: flex; align-items: center; white-space: nowrap; font-size: 124px; font-weight: 600; letter-spacing: -4px; }
+#tagline { position: absolute; left: 0; width: 1280px; top: 468px; text-align: center; font-size: 34px; font-weight: 500; color: #5C6459; opacity: 0; }
+#lesson { position: absolute; left: 72px; right: 72px; top: 50%; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
+#chip { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 28px; background: #FFFFFF; border: 2px solid #E3E8DF; border-radius: 999px; font-size: 30px; font-weight: 600; opacity: 0; }
+#dot { width: 16px; height: 16px; border-radius: 999px; background: #2B6F69; }
+#title { margin: 0; font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; opacity: 0; }
+#bar { height: 16px; border-radius: 999px; background: #3C7A1A; width: 0; }
+#kind { position: absolute; right: 72px; top: 62px; font-size: 26px; font-weight: 600; color: #5C6459; opacity: 0; }
+
+#lessonTag { position: absolute; right: 72px; top: 62px; font-size: 26px; font-weight: 600; color: #5C6459; opacity: 0; }
+.scene { position: absolute; left: 72px; right: 72px; top: 150px; bottom: 56px; opacity: 0; }
+.label { font-size: 34px; font-weight: 700; color: #3C7A1A; }
+.big { font-size: 68px; line-height: 1.16; font-weight: 600; letter-spacing: -0.02em; }
+.mid { font-size: 50px; line-height: 1.25; font-weight: 500; color: #5C6459; }
+.centre { display: flex; flex-direction: column; justify-content: center; gap: 30px; height: 100%; }
+#dots { display: flex; gap: 14px; margin-top: 18px; }
+#dots span { width: 54px; height: 12px; border-radius: 999px; background: #D8E0D2; }
+.rule { position: absolute; left: 0; right: 0; top: 110px; display: flex; gap: 44px; align-items: flex-start; opacity: 0; }
+.num { flex: none; width: 150px; height: 150px; border-radius: 40px; background: #1A1D18; color: #C5EF82; font-size: 96px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.rule .text { display: flex; flex-direction: column; gap: 22px; }
+.cols { display: flex; gap: 56px; height: 100%; }
+.cols .left { flex: none; width: 470px; display: flex; flex-direction: column; gap: 18px; }
+.cols .right { flex: 1; display: flex; flex-direction: column; gap: 22px; padding-top: 8px; }
+.ask { font-size: 44px; line-height: 1.25; font-weight: 500; color: #2A3027; }
+.formula { font-size: 124px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.formula sub, .formula sup { font-size: 0.55em; }
+.step { font-size: 54px; line-height: 1.2; font-weight: 600; padding: 14px 28px; background: #FFFFFF; border: 2px solid #E3E8DF; border-radius: 22px; align-self: flex-start; white-space: nowrap; }
+.answer { font-size: 68px; line-height: 1.15; font-weight: 700; padding: 16px 36px; background: #C5EF82; border: 2px solid #A8DC5E; color: #1F3D0E; border-radius: 26px; align-self: flex-start; white-space: nowrap; }
+.end { align-items: center; text-align: center; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="brand">
+    <div id="pulse"></div>
+    <svg id="tile" viewBox="0 0 96 96" aria-label="Learnova logo">
+      <rect width="96" height="96" rx="22" fill="#1A1D18"></rect>
+      <path id="mark" d="M29 28V67h17l21-26" pathLength="100" fill="none" stroke="#C5EF82" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100 200" stroke-dashoffset="100" opacity="0"></path>
+    </svg>
+    <div id="wordClip"><div id="word">Learnova</div></div>
+    <div id="tagline">Get exam-ready, one day at a time.</div>
+  </div>
+  <div id="kind">Video lesson</div>
+  <div id="lesson">
+    <div id="chip"><span id="dot"></span><span id="subject">Chemistry</span></div>
+    <h1 id="title">Oxidation numbers</h1>
+    <div id="bar"></div>
+  </div>
+
+  <div id="lessonTag">Chemistry · Oxidation numbers</div>
+
+  <div class="scene" data-start="5" data-end="9">
+    <div class="centre">
+      <div class="label" data-at="0">What is an oxidation number?</div>
+      <div class="big" data-at="0.3">The charge an atom would have if every bond in the compound were ionic.</div>
+      <div class="mid" data-at="1.9">Going up is oxidation. Going down is reduction.</div>
+    </div>
+  </div>
+
+  <div class="scene" data-start="9" data-end="27">
+    <div class="label" data-at="0">The five rules</div>
+    <div id="dots" data-at="0"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="rule"><div class="num">1</div><div class="text"><div class="big">An element on its own is 0.</div><div class="mid">Na, O<sub>2</sub> and Cl<sub>2</sub> are all 0.</div></div></div>
+    <div class="rule"><div class="num">2</div><div class="text"><div class="big">In compounds, Group 1 metals are +1 and Group 2 metals are +2.</div><div class="mid">Na is +1 in NaCl. Mg is +2 in MgO.</div></div></div>
+    <div class="rule"><div class="num">3</div><div class="text"><div class="big">Oxygen is −2, except in peroxides (−1).</div><div class="mid">−2 in H<sub>2</sub>O. −1 in H<sub>2</sub>O<sub>2</sub>.</div></div></div>
+    <div class="rule"><div class="num">4</div><div class="text"><div class="big">Hydrogen is +1, except in metal hydrides (−1).</div><div class="mid">+1 in HCl. −1 in NaH.</div></div></div>
+    <div class="rule"><div class="num">5</div><div class="text"><div class="big">In a compound they add up to 0. In an ion, to its charge.</div></div></div>
+  </div>
+
+  <div class="scene" data-start="27" data-end="41">
+    <div class="cols">
+      <div class="left">
+        <div class="label" data-at="0">Worked example 1</div>
+        <div class="ask" data-at="0.3">Find the oxidation number of Mn in</div>
+        <div class="formula" data-at="0.6">KMnO<sub>4</sub></div>
+      </div>
+      <div class="right">
+        <div class="step" data-at="2.6">K is +1 · each O is −2</div>
+        <div class="step" data-at="5.4">(+1) + Mn + 4(−2) = 0</div>
+        <div class="step" data-at="8.2">Mn − 7 = 0</div>
+        <div class="answer" data-at="10.4">Mn = +7</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scene" data-start="41" data-end="53">
+    <div class="cols">
+      <div class="left">
+        <div class="label" data-at="0">Worked example 2</div>
+        <div class="ask" data-at="0.3">Find the oxidation number of Cr in</div>
+        <div class="formula" data-at="0.6">Cr<sub>2</sub>O<sub>7</sub><sup>2−</sup></div>
+        <div class="mid" data-at="1.2">The ion’s charge is −2.</div>
+      </div>
+      <div class="right">
+        <div class="step" data-at="2.3">Each O is −2</div>
+        <div class="step" data-at="4.8">2Cr + 7(−2) = −2</div>
+        <div class="step" data-at="7.0">2Cr = +12</div>
+        <div class="answer" data-at="8.8">Cr = +6</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scene" data-start="53" data-end="57" data-last="1">
+    <div class="centre end">
+      <div class="big" data-at="0.1" style="font-size: 104px">Now practise.</div>
+      <div class="mid" data-at="0.7">Try the questions on oxidation numbers.</div>
+    </div>
+  </div>
+</div>
+<script>
+// One function draws the whole intro at time t (seconds), so every frame
+// can be rendered exactly. ?subject=…&title=…&dot=%232B6F69 set the lesson.
+var DURATION = 57;
+var RULES_START = 9, RULE_LEN = 3.6;
+var q = new URLSearchParams(location.search);
+var el = function (id) { return document.getElementById(id); };
+if (q.get('subject')) el('subject').textContent = q.get('subject');
+if (q.get('title')) el('title').textContent = q.get('title');
+if (q.get('dot')) el('dot').style.background = q.get('dot');
+var n = el('title').textContent.length;
+el('title').style.fontSize = (n <= 20 ? 112 : n <= 34 ? 92 : n <= 52 ? 74 : 60) + 'px';
+
+var clamp = function (x) { return Math.max(0, Math.min(1, x)); };
+var span = function (t, a, b) { return clamp((t - a) / (b - a)); };
+var outCubic = function (x) { return 1 - Math.pow(1 - x, 3); };
+var inOutCubic = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+var outBack = function (x) { var c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+var lerp = function (a, b, p) { return a + (b - a) * p; };
+
+var TILE = 200, GAP = 40, MID_Y = 330;
+var wordW = 0;
+window.prepare = function () {
+  return document.fonts.ready.then(function () {
+    wordW = Math.ceil(el('word').getBoundingClientRect().width) + 6;
+    window.render(0);
+  });
+};
+
+window.render = function (t) {
+  // 1. The tile pops in.
+  var pop = outBack(span(t, 0.05, 0.55));
+  // 2. The L draws itself.
+  var draw = inOutCubic(span(t, 0.4, 1.25));
+  // 3. The tile moves left and the name is uncovered.
+  var open = inOutCubic(span(t, 1.3, 2.0));
+  var lockW = TILE + GAP + wordW;
+  var tileX = lerp(640 - TILE / 2, 640 - lockW / 2, open);
+  el('tile').style.left = tileX + 'px';
+  // The tile is on screen from the very first frame (the player shows that
+  // frame before the video starts), then settles to full size.
+  el('tile').style.transform = 'scale(' + lerp(0.8, 1, pop) + ')';
+  el('mark').setAttribute('opacity', draw > 0 ? 1 : 0);
+  el('mark').setAttribute('stroke-dashoffset', 100 - 100 * draw);
+  // A ring spreads out from the tile as the L finishes.
+  var ring = span(t, 1.15, 1.75);
+  el('pulse').style.left = tileX + 'px';
+  el('pulse').style.transform = 'scale(' + (1 + 0.45 * outCubic(ring)) + ')';
+  el('pulse').style.opacity = ring > 0 && ring < 1 ? 0.7 * (1 - ring) : 0;
+  // The name slides out from behind the tile's right edge.
+  // The tile sits on top, and the clip starts at the tile's middle, so
+  // the letters are hidden until they pass the tile's right edge.
+  el('wordClip').style.opacity = open > 0 ? 1 : 0;
+  el('wordClip').style.left = tileX + TILE / 2 + 'px';
+  el('wordClip').style.width = wordW + TILE / 2 + GAP + 'px';
+  el('word').style.left = TILE / 2 + GAP + 'px';
+  el('word').style.transform = 'translateX(' + -(wordW + GAP) * (1 - open) + 'px)';
+  // 4. The line under the name.
+  var tag = outCubic(span(t, 2.0, 2.45));
+  // 5. The logo shrinks into the top corner and the lesson title arrives.
+  var away = inOutCubic(span(t, 2.95, 3.6));
+  el('tagline').style.opacity = tag * (1 - span(t, 2.95, 3.2));
+  el('tagline').style.transform = 'translateY(' + 16 * (1 - tag) + 'px)';
+  var s = lerp(1, 0.34, away);
+  var left = 640 - lockW / 2;
+  var x = lerp(left, 72, away) - s * left;
+  var y = lerp(MID_Y, 80, away) - s * MID_Y;
+  el('brand').style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+
+  var kind = outCubic(span(t, 3.3, 3.7));
+  el('kind').style.opacity = kind;
+  var chip = outCubic(span(t, 3.25, 3.7));
+  el('chip').style.opacity = chip;
+  el('chip').style.transform = 'translateY(' + 30 * (1 - chip) + 'px)';
+  var title = outCubic(span(t, 3.4, 3.95));
+  el('title').style.opacity = title;
+  el('title').style.transform = 'translateY(' + 44 * (1 - title) + 'px)';
+  el('bar').style.width = 240 * outCubic(span(t, 3.75, 4.3)) + 'px';
+  var h = el('lesson').getBoundingClientRect().height;
+  el('lesson').style.marginTop = (-h / 2 + 30) + 'px';
+
+  // 6. The lesson itself: the title card leaves and the scenes play in turn.
+  var leave = 1 - span(t, 4.55, 4.95);
+  el('lesson').style.opacity = leave;
+  el('kind').style.opacity = kind * leave;
+  el('lessonTag').style.opacity = span(t, 4.9, 5.3);
+  var scenes = document.querySelectorAll('.scene');
+  for (var i = 0; i < scenes.length; i++) {
+    var sc = scenes[i];
+    var a = +sc.dataset.start, b = +sc.dataset.end;
+    var out = sc.dataset.last ? 1 : 1 - span(t, b - 0.35, b);
+    sc.style.opacity = Math.min(span(t, a, a + 0.35), out);
+    var parts = sc.querySelectorAll('[data-at]');
+    for (var j = 0; j < parts.length; j++) {
+      var p = outCubic(span(t, a + +parts[j].dataset.at, a + +parts[j].dataset.at + 0.5));
+      parts[j].style.opacity = p;
+      parts[j].style.transform = 'translateY(' + 26 * (1 - p) + 'px)';
+    }
+  }
+  // The five rules, one at a time, with a dot for each.
+  var rules = document.querySelectorAll('.rule');
+  var dots = el('dots').children;
+  for (var r = 0; r < rules.length; r++) {
+    var from = RULES_START + 0.5 + r * RULE_LEN;
+    var to = r === rules.length - 1 ? 27 : from + RULE_LEN;
+    var inP = outCubic(span(t, from, from + 0.45));
+    var outP = r === rules.length - 1 ? 1 : 1 - span(t, to - 0.3, to);
+    rules[r].style.opacity = Math.min(inP, outP);
+    rules[r].style.transform = 'translateX(' + 60 * (1 - inP) + 'px)';
+    dots[r].style.background = t >= from ? '#3C7A1A' : '#D8E0D2';
+  }
+};
+
+// Opened in a browser, it simply plays on a loop.
+window.prepare().then(function () {
+  if (q.get('still') !== null) return;
+  var start = performance.now();
+  var tick = function (now) { window.render(((now - start) / 1000) % (DURATION + 1)); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learnova lesson intro</title>
+<style>
+@font-face { font-family: 'Jakarta'; font-weight: 500; src: url('../../node_modules/@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf'); }
+@font-face { font-family: 'Jakarta'; font-weight: 600; src: url('../../node_modules/@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'); }
+@font-face { font-family: 'Jakarta'; font-weight: 700; src: url('../../node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'); }
+html, body { margin: 0; background: #EFF3EC; }
+#stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #EFF3EC; font-family: 'Jakarta', sans-serif; color: #151914; }
+#brand { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+#pulse { position: absolute; width: 200px; height: 200px; top: 230px; border-radius: 46px; border: 6px solid #A8DC5E; box-sizing: border-box; opacity: 0; }
+#tile { position: absolute; width: 200px; height: 200px; top: 230px; z-index: 2; }
+#wordClip { position: absolute; top: 230px; height: 200px; overflow: hidden; }
+#word { position: absolute; left: 0; top: 0; height: 200px; display: flex; align-items: center; white-space: nowrap; font-size: 124px; font-weight: 600; letter-spacing: -4px; }
+#tagline { position: absolute; left: 0; width: 1280px; top: 468px; text-align: center; font-size: 34px; font-weight: 500; color: #5C6459; opacity: 0; }
+#lesson { position: absolute; left: 72px; right: 72px; top: 50%; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
+#chip { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 28px; background: #FFFFFF; border: 2px solid #E3E8DF; border-radius: 999px; font-size: 30px; font-weight: 600; opacity: 0; }
+#dot { width: 16px; height: 16px; border-radius: 999px; background: #2B6F69; }
+#title { margin: 0; font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; opacity: 0; }
+#bar { height: 16px; border-radius: 999px; background: #3C7A1A; width: 0; }
+#kind { position: absolute; right: 72px; top: 62px; font-size: 26px; font-weight: 600; color: #5C6459; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="brand">
+    <div id="pulse"></div>
+    <svg id="tile" viewBox="0 0 96 96" aria-label="Learnova logo">
+      <rect width="96" height="96" rx="22" fill="#1A1D18"></rect>
+      <path id="mark" d="M29 28V67h17l21-26" pathLength="100" fill="none" stroke="#C5EF82" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100 200" stroke-dashoffset="100" opacity="0"></path>
+    </svg>
+    <div id="wordClip"><div id="word">Learnova</div></div>
+    <div id="tagline">Get exam-ready, one day at a time.</div>
+  </div>
+  <div id="kind">Video lesson</div>
+  <div id="lesson">
+    <div id="chip"><span id="dot"></span><span id="subject">Chemistry</span></div>
+    <h1 id="title">Oxidation numbers</h1>
+    <div id="bar"></div>
+  </div>
+</div>
+<script>
+// One function draws the whole intro at time t (seconds), so every frame
+// can be rendered exactly. ?subject=…&title=…&dot=%232B6F69 set the lesson.
+var DURATION = 5;
+var q = new URLSearchParams(location.search);
+var el = function (id) { return document.getElementById(id); };
+if (q.get('subject')) el('subject').textContent = q.get('subject');
+if (q.get('title')) el('title').textContent = q.get('title');
+if (q.get('dot')) el('dot').style.background = q.get('dot');
+var n = el('title').textContent.length;
+el('title').style.fontSize = (n <= 20 ? 112 : n <= 34 ? 92 : n <= 52 ? 74 : 60) + 'px';
+
+var clamp = function (x) { return Math.max(0, Math.min(1, x)); };
+var span = function (t, a, b) { return clamp((t - a) / (b - a)); };
+var outCubic = function (x) { return 1 - Math.pow(1 - x, 3); };
+var inOutCubic = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+var outBack = function (x) { var c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+var lerp = function (a, b, p) { return a + (b - a) * p; };
+
+var TILE = 200, GAP = 40, MID_Y = 330;
+var wordW = 0;
+window.prepare = function () {
+  return document.fonts.ready.then(function () {
+    wordW = Math.ceil(el('word').getBoundingClientRect().width) + 6;
+    window.render(0);
+  });
+};
+
+window.render = function (t) {
+  // 1. The tile pops in.
+  var pop = outBack(span(t, 0.05, 0.55));
+  // 2. The L draws itself.
+  var draw = inOutCubic(span(t, 0.4, 1.25));
+  // 3. The tile moves left and the name is uncovered.
+  var open = inOutCubic(span(t, 1.3, 2.0));
+  var lockW = TILE + GAP + wordW;
+  var tileX = lerp(640 - TILE / 2, 640 - lockW / 2, open);
+  el('tile').style.left = tileX + 'px';
+  // The tile is on screen from the very first frame (the player shows that
+  // frame before the video starts), then settles to full size.
+  el('tile').style.transform = 'scale(' + lerp(0.8, 1, pop) + ')';
+  el('mark').setAttribute('opacity', draw > 0 ? 1 : 0);
+  el('mark').setAttribute('stroke-dashoffset', 100 - 100 * draw);
+  // A ring spreads out from the tile as the L finishes.
+  var ring = span(t, 1.15, 1.75);
+  el('pulse').style.left = tileX + 'px';
+  el('pulse').style.transform = 'scale(' + (1 + 0.45 * outCubic(ring)) + ')';
+  el('pulse').style.opacity = ring > 0 && ring < 1 ? 0.7 * (1 - ring) : 0;
+  // The name slides out from behind the tile's right edge.
+  // The tile sits on top, and the clip starts at the tile's middle, so
+  // the letters are hidden until they pass the tile's right edge.
+  el('wordClip').style.opacity = open > 0 ? 1 : 0;
+  el('wordClip').style.left = tileX + TILE / 2 + 'px';
+  el('wordClip').style.width = wordW + TILE / 2 + GAP + 'px';
+  el('word').style.left = TILE / 2 + GAP + 'px';
+  el('word').style.transform = 'translateX(' + -(wordW + GAP) * (1 - open) + 'px)';
+  // 4. The line under the name.
+  var tag = outCubic(span(t, 2.0, 2.45));
+  // 5. The logo shrinks into the top corner and the lesson title arrives.
+  var away = inOutCubic(span(t, 2.95, 3.6));
+  el('tagline').style.opacity = tag * (1 - span(t, 2.95, 3.2));
+  el('tagline').style.transform = 'translateY(' + 16 * (1 - tag) + 'px)';
+  var s = lerp(1, 0.34, away);
+  var left = 640 - lockW / 2;
+  var x = lerp(left, 72, away) - s * left;
+  var y = lerp(MID_Y, 80, away) - s * MID_Y;
+  el('brand').style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+
+  var kind = outCubic(span(t, 3.3, 3.7));
+  el('kind').style.opacity = kind;
+  var chip = outCubic(span(t, 3.25, 3.7));
+  el('chip').style.opacity = chip;
+  el('chip').style.transform = 'translateY(' + 30 * (1 - chip) + 'px)';
+  var title = outCubic(span(t, 3.4, 3.95));
+  el('title').style.opacity = title;
+  el('title').style.transform = 'translateY(' + 44 * (1 - title) + 'px)';
+  el('bar').style.width = 240 * outCubic(span(t, 3.75, 4.3)) + 'px';
+  var h = el('lesson').getBoundingClientRect().height;
+  el('lesson').style.marginTop = (-h / 2 + 30) + 'px';
+};
+
+// Opened in a browser, it simply plays on a loop.
+window.prepare().then(function () {
+  if (q.get('still') !== null) return;
+  var start = performance.now();
+  var tick = function (now) { window.render(((now - start) / 1000) % (DURATION + 1)); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>
