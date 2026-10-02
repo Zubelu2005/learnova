@@ -1,11 +1,13 @@
 // The app's local data: practice sessions, answers, the review queue, mocks
 // in progress and today's plan. It lives on the phone (AsyncStorage) so
-// everything works offline; sync.ts sends sessions and answers to Supabase.
+// everything works offline. Once the student has an account, sync.ts sends
+// sessions and answers to Supabase and account.ts brings them back on a
+// new phone.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import { getQuestion, isSampleQuestion, type ExamId, type SubjectId } from '@/content';
+import { getQuestion, type ExamId, type SubjectId } from '@/content';
 import { addDays, lagosDay, type Day } from '@/lib/dates';
 import { newId } from '@/lib/ids';
 
@@ -21,7 +23,6 @@ export type Session = {
   startedAt: string;
   finishedAt?: string;
   correctCount?: number;
-  sample: boolean;
 };
 
 export type Answer = {
@@ -80,6 +81,21 @@ export type AppState = {
   classLevel: ClassLevel | null;
   ageBand: AgeBand | null;
   subjects: SubjectId[];
+  // The account this phone's data belongs to, once the student has saved
+  // their progress with an email. null while they use the app without one.
+  accountId: string | null;
+  accountEmail: string | null;
+  // true once the account has a profile on the server. Practice can only be
+  // saved to an account that has one.
+  profileOnServer: boolean;
+  // true when the name or setup answers have changed since they were last sent.
+  profileDirty: boolean;
+  // false after signing in until the account's saved history has been fetched.
+  historyPulled: boolean;
+  // Answers the server refused for good (for example, to a question it no
+  // longer has). They stay on this phone but will never be in the account,
+  // so they are left out when the two are compared.
+  refusedAnswers: number;
   sessions: Record<string, Session>;
   answers: Answer[];
   review: Record<string, ReviewItem>;
@@ -117,6 +133,12 @@ export const initialState: AppState = {
   ageBand: null,
   // A common UTME science combination until onboarding lets students choose.
   subjects: ['english', 'mathematics', 'physics', 'chemistry'],
+  accountId: null,
+  accountEmail: null,
+  profileOnServer: false,
+  profileDirty: false,
+  historyPulled: true,
+  refusedAnswers: 0,
   sessions: {},
   answers: [],
   review: {},
@@ -260,12 +282,11 @@ export function startSession(input: {
     examId: input.examId,
     questionIds: input.questionIds,
     startedAt: new Date().toISOString(),
-    sample: input.questionIds.every(isSampleQuestion),
   };
   update((s) => ({
     ...s,
     sessions: { ...s.sessions, [session.id]: session },
-    outbox: session.sample ? s.outbox : { ...s.outbox, sessions: [...s.outbox.sessions, session.id] },
+    outbox: s.accountId ? { ...s.outbox, sessions: [...s.outbox.sessions, session.id] } : s.outbox,
   }));
   return session;
 }
@@ -299,13 +320,13 @@ function makeAnswer(sessionId: string, questionId: string, optionId: string | nu
 
 export function recordAnswer(sessionId: string, questionId: string, optionId: string | null, timeMs: number): Answer {
   const answer = makeAnswer(sessionId, questionId, optionId, timeMs, new Date());
-  // Sample questions aren't in the database, so their answers stay here.
-  const send = !isSampleQuestion(questionId);
+  // With an account, the answer waits in the outbox until it is sent. Without
+  // one, nothing is queued; everything on the phone is queued at sign-up.
   update((s) => ({
     ...s,
     answers: [...s.answers, answer],
     review: nextReview(s.review, questionId, answer.isCorrect, lagosDay(answer.answeredAt)),
-    outbox: send ? { ...s.outbox, answers: [...s.outbox.answers, answer.id] } : s.outbox,
+    outbox: s.accountId ? { ...s.outbox, answers: [...s.outbox.answers, answer.id] } : s.outbox,
   }));
   return answer;
 }
@@ -324,7 +345,7 @@ export function finishSession(sessionId: string, at: Date = new Date()): void {
       ...s,
       sessions: { ...s.sessions, [sessionId]: finished },
       outbox:
-        session.sample || s.outbox.sessions.includes(sessionId)
+        !s.accountId || s.outbox.sessions.includes(sessionId)
           ? s.outbox
           : { ...s.outbox, sessions: [...s.outbox.sessions, sessionId] },
     };
@@ -390,10 +411,7 @@ export function submitMock(id: string): void {
       answers: [...s.answers, ...answers],
       review,
       mocks: { ...s.mocks, [id]: { ...m, submittedAt: now.toISOString(), timeUsedSec } },
-      outbox: {
-        ...s.outbox,
-        answers: [...s.outbox.answers, ...answers.filter((a) => !isSampleQuestion(a.questionId)).map((a) => a.id)],
-      },
+      outbox: s.accountId ? { ...s.outbox, answers: [...s.outbox.answers, ...answers.map((a) => a.id)] } : s.outbox,
     };
   });
   finishSession(m.sessionId, now);
@@ -434,7 +452,7 @@ export function savePlan(day: Day, tasks: PlanTask[]): void {
 // ---------------------------------------------------------------------------
 
 export function setExams(exams: ExamId[], examYear: number): void {
-  update((s) => ({ ...s, exams, examYear }));
+  update((s) => ({ ...s, exams, examYear, profileDirty: true }));
 }
 
 // Use of English is compulsory for the UTME, so it is always kept. When the
@@ -446,27 +464,27 @@ export function setSubjects(subjects: SubjectId[]): void {
     if (unique.length === s.subjects.length && unique.every((id, i) => id === s.subjects[i])) return s;
     const plans = { ...s.plans };
     delete plans[lagosDay()];
-    return { ...s, subjects: unique, plans };
+    return { ...s, subjects: unique, plans, profileDirty: true };
   });
 }
 
 export function setTarget(school: TargetSchool | null, course: string): void {
-  update((s) => ({ ...s, targetSchool: school, targetCourse: course.trim().slice(0, 80) || null }));
+  update((s) => ({ ...s, targetSchool: school, targetCourse: course.trim().slice(0, 80) || null, profileDirty: true }));
 }
 
 // The age band decides which study groups a student can see, so once setup
 // is finished it can't be changed from the app (only by an admin).
 export function setAbout(classLevel: ClassLevel | null, ageBand: AgeBand | null): void {
-  update((s) => ({ ...s, classLevel, ageBand: s.setupDone ? s.ageBand : ageBand }));
+  update((s) => ({ ...s, classLevel, ageBand: s.setupDone ? s.ageBand : ageBand, profileDirty: true }));
 }
 
 export function finishSetup(): void {
-  update((s) => (s.setupDone ? s : { ...s, setupDone: true }));
+  update((s) => (s.setupDone ? s : { ...s, setupDone: true, profileDirty: true }));
 }
 
 export function setFirstName(name: string): void {
   const trimmed = name.trim().slice(0, 40);
-  update((s) => ({ ...s, firstName: trimmed || null }));
+  update((s) => ({ ...s, firstName: trimmed || null, profileDirty: true }));
 }
 
 // Erases everything saved on this phone and goes back to a fresh start.
@@ -489,16 +507,205 @@ export async function resetAll(): Promise<void> {
 
 // A session stays in the outbox if it was finished after it was sent, so the
 // finish time still reaches the server.
-export function markSynced(sent: { id: string; finishedAt?: string }[], answerIds: string[]): void {
+export function markSynced(sent: { id: string; finishedAt?: string }[], answerIds: string[], refusedAnswers = 0): void {
   const doneA = new Set(answerIds);
   update((s) => {
     const doneS = new Set(sent.filter((x) => s.sessions[x.id]?.finishedAt === x.finishedAt).map((x) => x.id));
     return {
       ...s,
+      refusedAnswers: s.refusedAnswers + refusedAnswers,
       outbox: {
         sessions: s.outbox.sessions.filter((x) => !doneS.has(x)),
         answers: s.outbox.answers.filter((x) => !doneA.has(x)),
       },
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Account: linking this phone's data to a signed-in student
+// ---------------------------------------------------------------------------
+
+// Replays answers in the order they were given to rebuild the review queue,
+// using the same rules as recordAnswer and the server.
+function replayReview(answers: Answer[]): AppState['review'] {
+  let review: AppState['review'] = {};
+  for (const a of answers) review = nextReview(review, a.questionId, a.isCorrect, lagosDay(a.answeredAt));
+  return review;
+}
+
+// Links everything on this phone to an account and queues all of it to be
+// sent. Called when the student signs up or signs in. Signing in again to
+// the account the phone already belongs to keeps what is still waiting.
+export function linkAccount(accountId: string, email: string | null, profileOnServer: boolean): void {
+  update((s) => {
+    const again = s.accountId === accountId;
+    return {
+      ...s,
+      accountId,
+      accountEmail: email,
+      profileOnServer,
+      // With no profile on the server yet, this phone's setup becomes it.
+      profileDirty: !profileOnServer || (again && s.profileDirty),
+      historyPulled: false,
+      refusedAnswers: again ? s.refusedAnswers : 0,
+      outbox: again ? s.outbox : everythingQueued(s),
+    };
+  });
+}
+
+// Every session and answer on this phone, except a mock that is still being
+// taken (it is sent when it is submitted).
+function everythingQueued(s: AppState): AppState['outbox'] {
+  const openMocks = new Set(Object.values(s.mocks).filter((m) => !m.submittedAt).map((m) => m.sessionId));
+  return {
+    sessions: Object.keys(s.sessions).filter((id) => !openMocks.has(id)),
+    answers: s.answers.map((a) => a.id),
+  };
+}
+
+// Tries again to save answers the server refused earlier (they are refused
+// when the server doesn't have the question yet). Everything is sent again;
+// what the account already holds is skipped by the server.
+export function retryRefused(): void {
+  update((s) => (s.accountId ? { ...s, refusedAnswers: 0, outbox: everythingQueued(s) } : s));
+}
+
+// The server no longer has this student's profile (or never got it), so it
+// must be sent again before any practice can be saved.
+export function markProfileMissing(): void {
+  update((s) => (s.accountId ? { ...s, profileOnServer: false, profileDirty: true } : s));
+}
+
+export type ServerProfile = {
+  firstName: string;
+  classLevel: ClassLevel | null;
+  ageBand: AgeBand;
+  targetSchool: TargetSchool | null;
+  targetCourse: string | null;
+  examYear: number | null;
+  exams: ExamId[];
+  subjects: SubjectId[];
+};
+
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+// The account's saved setup replaces what is on this phone. Does nothing
+// when they already match, so today's plan isn't rebuilt for no reason.
+export function applyServerProfile(p: ServerProfile): void {
+  update((s) => {
+    const exams = p.exams.length ? p.exams : s.exams;
+    const subjects = p.subjects.length ? Array.from(new Set<SubjectId>(['english', ...p.subjects])) : s.subjects;
+    const examYear = p.examYear ?? s.examYear;
+    const sameStudy = sameList(exams, s.exams) && sameList(subjects, s.subjects);
+    const same =
+      sameStudy &&
+      s.setupDone &&
+      !s.profileDirty &&
+      s.firstName === p.firstName &&
+      s.classLevel === p.classLevel &&
+      s.ageBand === p.ageBand &&
+      s.targetCourse === p.targetCourse &&
+      s.examYear === examYear &&
+      (s.targetSchool?.id ?? null) === (p.targetSchool?.id ?? null) &&
+      (s.targetSchool?.name ?? null) === (p.targetSchool?.name ?? null);
+    if (same) return s;
+    return {
+      ...s,
+      firstName: p.firstName,
+      classLevel: p.classLevel,
+      ageBand: p.ageBand,
+      targetSchool: p.targetSchool,
+      targetCourse: p.targetCourse,
+      examYear,
+      exams: sameList(exams, s.exams) ? s.exams : exams,
+      subjects: sameList(subjects, s.subjects) ? s.subjects : subjects,
+      setupDone: true,
+      profileDirty: false,
+      // Different subjects or exams need a new plan for today.
+      plans: sameStudy ? s.plans : {},
+    };
+  });
+}
+
+// The profile reached the server. The "changed" flag is only cleared if
+// nothing was edited while the request was on its way.
+export function markProfileSynced(sent: AppState): void {
+  update((s) => {
+    if (!s.accountId) return s;
+    const unchanged =
+      s.firstName === sent.firstName &&
+      s.exams === sent.exams &&
+      s.subjects === sent.subjects &&
+      s.targetSchool === sent.targetSchool &&
+      s.targetCourse === sent.targetCourse &&
+      s.classLevel === sent.classLevel &&
+      s.examYear === sent.examYear;
+    return { ...s, profileOnServer: true, profileDirty: unchanged ? false : s.profileDirty };
+  });
+}
+
+// Adds the account's saved sessions and answers to what is on this phone.
+// Anything already here is kept, so practice done before signing in is not
+// lost; it is in the outbox and goes up on the next sync.
+export function mergeServerHistory(sessions: Session[], answers: Answer[], mocks: MockAttempt[]): void {
+  update((s) => {
+    const haveAnswers = new Set(s.answers.map((a) => a.id));
+    const merged = [...s.answers, ...answers.filter((a) => !haveAnswers.has(a.id))].sort((a, b) =>
+      a.answeredAt < b.answeredAt ? -1 : a.answeredAt > b.answeredAt ? 1 : 0,
+    );
+    const allSessions = { ...s.sessions };
+    const waiting = new Set(s.outbox.sessions);
+    let changed = merged.length !== s.answers.length;
+    for (const x of sessions) {
+      const mine = allSessions[x.id];
+      if (!mine) {
+        allSessions[x.id] = x;
+        changed = true;
+      } else if (!waiting.has(x.id)) {
+        // A set carried on with, or finished, on another device.
+        const more = x.questionIds.filter((q) => !mine.questionIds.includes(q));
+        const finished = !mine.finishedAt && !!x.finishedAt;
+        if (more.length === 0 && !finished) continue;
+        allSessions[x.id] = {
+          ...mine,
+          questionIds: more.length ? [...mine.questionIds, ...more] : mine.questionIds,
+          finishedAt: finished ? x.finishedAt : mine.finishedAt,
+          correctCount: finished ? x.correctCount : mine.correctCount,
+        };
+        changed = true;
+      }
+    }
+    const haveMockSessions = new Set(Object.values(s.mocks).map((m) => m.sessionId));
+    const allMocks = { ...s.mocks };
+    for (const m of mocks) if (!haveMockSessions.has(m.sessionId)) allMocks[m.id] = m;
+    if (!changed) return s.historyPulled ? s : { ...s, historyPulled: true };
+    return {
+      ...s,
+      answers: merged,
+      sessions: allSessions,
+      mocks: allMocks,
+      review: replayReview(merged),
+      historyPulled: true,
+      // New history changes what is worth studying today.
+      plans: {},
+    };
+  });
+}
+
+// How many answers this phone expects the account to hold: every answer
+// here that has been sent and wasn't refused.
+export function answersExpectedOnServer(s: AppState): number {
+  return s.answers.length - s.outbox.answers.length - s.refusedAnswers;
+}
+
+// The answers and sessions still waiting to be sent, for the Profile screen.
+export function waitingToSync(s: AppState): number {
+  return s.outbox.sessions.length + s.outbox.answers.length;
+}
+
+// true while this phone holds something the account doesn't have yet:
+// practice waiting to be sent, or a change to the name or setup.
+export function hasUnsaved(s: AppState): boolean {
+  return waitingToSync(s) > 0 || (s.profileDirty && s.setupDone);
 }

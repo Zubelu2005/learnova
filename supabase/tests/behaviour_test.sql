@@ -410,16 +410,70 @@ set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';  -- Dayo, an
 -- a school typed by hand, and one picked from the list
 update public.profiles set target_university_id = null, target_school_name = 'Dayo College of Technology' where id = auth.uid();
 update public.profiles set target_university_id = 'futa', target_school_name = null, class_level = 'Finished school' where id = auth.uid();
-insert into public.student_exams (student_id, exam_id) values (auth.uid(), 'UTME'), (auth.uid(), 'WASSCE') on conflict do nothing;
-delete from public.student_subjects where student_id = auth.uid();
+-- exams and subjects the way the app saves them: add the chosen ones
+-- (leaving rows that are already there alone), then remove the others
+insert into public.student_exams (student_id, exam_id) values (auth.uid(), 'UTME'), (auth.uid(), 'WASSCE'), (auth.uid(), 'NECO_SSCE')
+on conflict (student_id, exam_id) do nothing;
+update public.student_exams set exam_date = '2027-04-20' where student_id = auth.uid() and exam_id = 'UTME';
 insert into public.student_subjects (student_id, exam_id, subject_id)
-select auth.uid(), e, s from unnest(array['UTME', 'WASSCE']) e, unnest(array['english', 'mathematics']) s;
+select auth.uid(), e, s from unnest(array['UTME', 'WASSCE', 'NECO_SSCE']) e, unnest(array['english', 'mathematics', 'physics']) s
+on conflict (student_id, exam_id, subject_id) do nothing;
+-- the student then drops NECO and Physics
+insert into public.student_exams (student_id, exam_id) values (auth.uid(), 'UTME'), (auth.uid(), 'WASSCE')
+on conflict (student_id, exam_id) do nothing;
+insert into public.student_subjects (student_id, exam_id, subject_id)
+select auth.uid(), e, s from unnest(array['UTME', 'WASSCE']) e, unnest(array['english', 'mathematics']) s
+on conflict (student_id, exam_id, subject_id) do nothing;
+delete from public.student_subjects where student_id = auth.uid() and exam_id not in ('UTME', 'WASSCE');
+delete from public.student_subjects where student_id = auth.uid() and subject_id not in ('english', 'mathematics');
+delete from public.student_exams where student_id = auth.uid() and exam_id not in ('UTME', 'WASSCE');
+do $$ begin
+  assert (select count(*) from public.student_exams where student_id = auth.uid()) = 2;
+  assert (select exam_date from public.student_exams where student_id = auth.uid() and exam_id = 'UTME') = '2027-04-20', 'saving the setup again keeps an exam date';
+  raise notice 'ok: exams and subjects are replaced as a set without losing an exam date';
+end $$;
+-- a set on a topic the server doesn't have is refused in a way the app can
+-- tell apart from a missing profile; the app then saves it without the topic
+do $$
+declare which text;
+begin
+  begin
+    insert into public.practice_sessions (id, student_id, kind, subject_id, topic_id, started_at)
+    values ('77777777-0000-0000-0000-000000000002', auth.uid(), 'topic_set', 'mathematics', '99999999-9999-9999-9999-999999999999', now());
+    raise exception 'a session on an unknown topic should have been refused';
+  exception when foreign_key_violation then
+    get stacked diagnostics which = constraint_name;
+    assert which = 'practice_sessions_topic_id_fkey', 'the refusal names the topic: ' || which;
+  end;
+  insert into public.practice_sessions (id, student_id, kind, subject_id, topic_id, started_at)
+  values ('77777777-0000-0000-0000-000000000002', auth.uid(), 'topic_set', 'mathematics', null, now());
+  raise notice 'ok: an unknown topic is refused by name, and the set saves without it';
+end $$;
+-- someone signed in whose profile is missing: the refusal names the student,
+-- which is how the app knows to send the profile again
+set request.jwt.claim.sub = '99999999-0000-0000-0000-000000000009';
+do $$
+declare which text;
+begin
+  insert into public.practice_sessions (id, student_id, kind, subject_id, started_at)
+  values ('77777777-0000-0000-0000-000000000003', auth.uid(), 'topic_set', 'mathematics', now());
+  raise exception 'a session with no profile should have been refused';
+exception when foreign_key_violation then
+  get stacked diagnostics which = constraint_name;
+  assert which = 'practice_sessions_student_id_fkey', 'the refusal names the student: ' || which;
+  raise notice 'ok: practice with no profile is refused by name (%)', which;
+end $$;
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 -- practice on a sample (draft) question, saved the way the app sends it
 insert into public.practice_sessions (id, student_id, kind, subject_id, topic_id, started_at, finished_at, correct_count, question_count)
 values ('77777777-0000-0000-0000-000000000001', auth.uid(), 'topic_set', 'mathematics', :'maths_topic', now() - interval '5 minutes', now(), 1, 2);
 insert into public.answers (id, session_id, student_id, question_id, option_id, time_ms, answered_at) values
   ('77777777-0000-0000-0000-0000000000a1', '77777777-0000-0000-0000-000000000001', auth.uid(), :'maths_q', :'wrong_opt', 9000, now() - interval '4 minutes'),
   ('77777777-0000-0000-0000-0000000000a2', '77777777-0000-0000-0000-000000000001', auth.uid(), :'maths_q', :'right_opt', 7000, now() - interval '3 minutes');
+-- the app sends a session again when it is finished (or after a bad connection)
+insert into public.practice_sessions (id, student_id, kind, subject_id, topic_id, started_at, finished_at, correct_count, question_count)
+values ('77777777-0000-0000-0000-000000000001', auth.uid(), 'topic_set', 'mathematics', :'maths_topic', now() - interval '5 minutes', now(), 1, 2)
+on conflict (id) do update set finished_at = excluded.finished_at, correct_count = excluded.correct_count, question_count = excluded.question_count;
 -- sending the same answer again (a retry after a bad connection) changes nothing
 insert into public.answers (id, session_id, student_id, question_id, option_id, time_ms, answered_at) values
   ('77777777-0000-0000-0000-0000000000a2', '77777777-0000-0000-0000-000000000001', auth.uid(), :'maths_q', :'right_opt', 7000, now() - interval '3 minutes')

@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { Choice, SetupHeader, SetupTitle, useSetupFlow } from '@/components/Setup';
 import { T } from '@/components/Text';
 import { Bubble, Button, Card, Screen } from '@/components/ui';
+import { accountsAvailable } from '@/data/account';
 import { setAbout, useAppState, type AgeBand, type ClassLevel } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
@@ -18,7 +19,8 @@ const AGES: { id: AgeBand; label: string }[] = [
 
 export default function SetupAbout() {
   const state = useAppState();
-  const flow = useSetupFlow('/setup/done');
+  // A student with no account yet is offered one before the last screen.
+  const flow = useSetupFlow(accountsAvailable && !state.accountId ? '/account/email?mode=save&from=setup' : '/setup/done');
   const [classLevel, setClassLevel] = useState<ClassLevel | null>(state.classLevel);
   const [ageBand, setAgeBand] = useState<AgeBand | null>(state.ageBand);
   const ageLocked = state.setupDone;

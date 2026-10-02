@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { askForFirstSet, setupSummary } from '@/components/Setup';
 import { T } from '@/components/Text';
 import { Button, Screen } from '@/components/ui';
+import { accountsAvailable } from '@/data/account';
 import { finishSetup, useAppState } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
@@ -70,7 +71,11 @@ export default function SetupDone() {
       </View>
 
       <T size={13} lh={19} color={colors.muted}>
-        Your progress is saved on this phone. Signing in with your email, so it follows you to a new phone, is coming soon.
+        {state.accountId
+          ? `Your progress is saved to your account${state.accountEmail ? ` (${state.accountEmail})` : ''}, so it follows you to a new phone.`
+          : accountsAvailable
+            ? 'Your progress is saved on this phone only. You can add your email any time from your profile.'
+            : 'Your progress is saved on this phone.'}
       </T>
     </Screen>
   );

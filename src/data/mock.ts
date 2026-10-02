@@ -66,6 +66,24 @@ export function planPaper(examId: ExamId, subjectId: SubjectId): MockPlan {
   };
 }
 
+// The title and time limit of a mock, worked out from its papers. Used to
+// rebuild a finished mock from an account's saved answers, which hold the
+// questions but not these details.
+export function mockDetails(examId: ExamId, papers: MockPaper[]): { title: string; durationSec: number } {
+  const questionCount = papers.reduce((n, p) => n + p.questionIds.length, 0);
+  if (papers.length === 1) {
+    return {
+      title: `${EXAM_NAMES[examId]} ${SUBJECTS[papers[0].subjectId].short} paper`,
+      durationSec: Math.max(300, questionCount * PAPER_SECONDS_PER_QUESTION),
+    };
+  }
+  const full = papers.every((p) => p.questionIds.length >= (UTME_COUNTS[p.subjectId] ?? UTME_DEFAULT_COUNT));
+  return {
+    title: full ? 'UTME practice mock' : 'UTME short mock',
+    durationSec: Math.max(300, Math.round((UTME_SECONDS * questionCount) / UTME_TOTAL)),
+  };
+}
+
 export type PaperResult = {
   subjectId: SubjectId;
   correct: number;

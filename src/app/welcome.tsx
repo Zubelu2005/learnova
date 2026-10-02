@@ -1,14 +1,15 @@
 // Welcome: the first screen a new student sees. They give a first name and
 // move on to the setup steps (exams, subjects, target school, about you).
 
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { T } from '@/components/Text';
 import { Bubble, Button, Screen } from '@/components/ui';
+import { accountsAvailable } from '@/data/account';
 import { setFirstName, useAppState } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -69,6 +70,17 @@ export default function WelcomeScreen() {
           style={styles.input}
         />
         <Button title="Get started" icon="arrowRight" onPress={save} disabled={!name.trim()} />
+        {accountsAvailable ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/account/email', params: { mode: 'signin' } })}
+            style={styles.haveAccount}
+          >
+            <T size={14} weight="semibold" color={colors.green}>
+              I already have an account
+            </T>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={{ gap: 12 }}>
@@ -105,5 +117,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
   },
+  haveAccount: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   point: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

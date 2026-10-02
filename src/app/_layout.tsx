@@ -12,8 +12,8 @@ import { useEffect, useState } from 'react';
 import { AppState as RNAppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { hydrate, persistNow, useAppState } from '@/data/store';
-import { syncNow } from '@/data/sync';
+import { startAccount, syncAccount } from '@/data/account';
+import { hasUnsaved, hydrate, persistNow, useAppState, waitingToSync } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -29,7 +29,12 @@ export default function RootLayout() {
   const ready = (fontsLoaded || !!fontError) && hydrated;
 
   useEffect(() => {
-    hydrate().finally(() => setHydrated(true));
+    // The saved data is read first. The account (if any) is picked up after
+    // that without holding up the app, because it may need the internet.
+    hydrate().finally(() => {
+      setHydrated(true);
+      startAccount().catch(() => {});
+    });
   }, []);
 
   useEffect(() => {
@@ -41,7 +46,7 @@ export default function RootLayout() {
   useEffect(() => {
     const sub = RNAppState.addEventListener('change', (next) => {
       if (next === 'background' || next === 'inactive') persistNow();
-      if (next === 'active') syncNow();
+      if (next === 'active') void syncAccount();
     });
     return () => sub.remove();
   }, []);
@@ -68,17 +73,23 @@ export default function RootLayout() {
   );
 }
 
-// Sends new answers a couple of seconds after they're saved. Does nothing
-// until Supabase keys are set and the student is signed in.
+// Sends new answers, and changes to the student's setup, a couple of
+// seconds after they're saved, and fetches saved history after signing in.
+// While any of that is still waiting (no connection), it tries again every
+// half minute. Does nothing until the student has an account.
 function SyncWhenNeeded() {
   const state = useAppState();
-  const pending = state.outbox.sessions.length + state.outbox.answers.length;
+  const signedIn = !!state.accountId;
+  const work = hasUnsaved(state) || !state.historyPulled;
+  const pending = waitingToSync(state);
   useEffect(() => {
-    if (pending === 0) return;
-    const t = setTimeout(() => {
-      syncNow();
-    }, 2000);
-    return () => clearTimeout(t);
-  }, [pending]);
+    if (!signedIn || !work) return;
+    const soon = setTimeout(() => void syncAccount(), 2000);
+    const later = setInterval(() => void syncAccount(), 30000);
+    return () => {
+      clearTimeout(soon);
+      clearInterval(later);
+    };
+  }, [signedIn, work, pending, state.profileDirty]);
   return null;
 }
