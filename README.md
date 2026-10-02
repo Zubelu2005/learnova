@@ -22,9 +22,9 @@ Everything a student studies here is **sample content written for testing**, and
 - 36 questions across English, Maths, Physics and Chemistry, in `src/content/sample-pack.ts`.
 - A UTME, a WAEC and a NECO syllabus for each of those subjects, in the same file. The section names and objectives are examples; copy the real ones from each body's official syllabus.
 - Study notes for all 19 sample topics, in `src/content/sample-notes.ts`.
-- One video lesson (Oxidation numbers, 57 seconds, silent), in `assets/lessons/`. It is an animation made from code; `tools/lesson-video/` has the files that made it and the Learnova intro.
+- One video lesson: Oxidation numbers plays a YouTube video (the link is in `src/content/sample-pack.ts`). There is also a 57-second silent animated lesson on the same topic in `assets/lessons/`, made from code with the files in `tools/lesson-video/`; it is not shown in the app at the moment.
 
-**Lessons, and what they cost in data.** Notes are text inside the app, so they work offline, and the app turns them into a PDF on the phone. A ready-made PDF can be linked as well (`pdfUrl`). A video is either bundled with the app, like the sample, or a direct link to an MP4 file, which the student streams. YouTube links are not supported yet, and nothing here hosts video files: Supabase's free plan is too small for them.
+**Lessons, and what they cost in data.** Notes are text inside the app, so they work offline, and the app turns them into a PDF on the phone. A ready-made PDF can be linked as well (`pdfUrl`). A video lesson is a YouTube link, which plays inside the app with YouTube's own player, needs data every time and can't be saved for offline. It can also be a video file: one bundled with the app, or a direct link to an MP4. Nothing here hosts video files, because Supabase's free plan is too small for them, so YouTube is the free way to add lessons. Use videos from your own channel where you can: someone else's video can be deleted, or blocked from playing inside apps, at any time.
 
 The school list is in `src/content/schools.ts`. It was taken from Wikipedia's lists on 2 October 2026 and must be checked against JAMB's own list before launch.
 

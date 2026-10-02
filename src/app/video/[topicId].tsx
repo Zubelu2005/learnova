@@ -1,5 +1,6 @@
 // A topic's video lesson: the player, what it costs in data, and the parts
-// of the lesson to jump to.
+// of the lesson to jump to. The video is either on YouTube (played with
+// YouTube's own player) or a video file (played with the app's player).
 
 import { useEventListener } from 'expo';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,8 +10,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { T } from '@/components/Text';
 import { BackButton, Bubble, Button, Card, Screen, TitlePill, TopBar } from '@/components/ui';
+import { YouTubePlayer } from '@/components/YouTubePlayer';
 import { getTopic, questionsForTopic, SUBJECTS } from '@/content';
-import { clock, howLong, isOnPhone, megabytes } from '@/lib/lesson';
+import { clock, howLong, isOnPhone, megabytes, youtubeId } from '@/lib/lesson';
 import { colors, radius } from '@/theme/tokens';
 
 export default function VideoLessonScreen() {
@@ -19,16 +21,19 @@ export default function VideoLessonScreen() {
   const video = topic?.lesson?.video;
   const [now, setNow] = useState(0);
 
-  // The player is made even when there is no video, so the hooks always run
-  // in the same order; it just has nothing to play.
-  const player = useVideoPlayer(video?.file ?? null, (p) => {
+  const youtube = video ? youtubeId(video) : null;
+
+  // The file player is made even when there is no file (no video at all, or
+  // a YouTube one), so the hooks always run in the same order; it just has
+  // nothing to play.
+  const player = useVideoPlayer((youtube ? null : video?.file) ?? null, (p) => {
     p.timeUpdateEventInterval = 0.5;
     // A lesson with no sound is played muted, so it doesn't stop music the student has on.
     p.muted = !!video?.silent;
   });
   useEventListener(player, 'timeUpdate', ({ currentTime }) => setNow(currentTime));
 
-  if (!topic || !video) {
+  if (!topic || !video || (!youtube && video.file === undefined)) {
     return (
       <Screen>
         <TopBar left={<BackButton fallback="/subjects" />} title={<TitlePill title="Video lesson" />} />
@@ -38,7 +43,8 @@ export default function VideoLessonScreen() {
   }
 
   const subject = SUBJECTS[topic.subjectId];
-  const chapters = video.chapters ?? [];
+  // Jumping to a part of the lesson only works with video files for now.
+  const chapters = youtube ? [] : video.chapters ?? [];
   // The part being played: the last one that starts at or before the current time.
   const current = chapters.reduce((found, c, i) => (c.atSec <= now + 0.25 ? i : found), 0);
   const onPhone = isOnPhone(video);
@@ -71,24 +77,32 @@ export default function VideoLessonScreen() {
     >
       <TopBar left={<BackButton label={`Back to ${topic.name}`} fallback="/subjects" />} title={<TitlePill title="Video lesson" />} />
 
-      <View style={styles.frame}>
-        {/* textureView lets Android clip the video to the rounded frame. */}
-        <VideoView
-          player={player}
-          style={styles.player}
-          nativeControls
-          contentFit="contain"
-          fullscreenOptions={{ enable: true }}
-          surfaceType="textureView"
-        />
-      </View>
+      {youtube ? (
+        // YouTube asks for a player at least 200 by 200, with nothing drawn
+        // over it, so this one runs edge to edge with square corners.
+        <View style={styles.youtube}>
+          <YouTubePlayer id={youtube} title={video.title} />
+        </View>
+      ) : (
+        <View style={styles.frame}>
+          {/* textureView lets Android clip the video to the rounded frame. */}
+          <VideoView
+            player={player}
+            style={styles.player}
+            nativeControls
+            contentFit="contain"
+            fullscreenOptions={{ enable: true }}
+            surfaceType="textureView"
+          />
+        </View>
+      )}
 
       <View style={{ gap: 4 }}>
         <T size={22} lh={28} weight="bold" style={{ letterSpacing: -0.2 }} accessibilityRole="header">
           {video.title}
         </T>
         <T size={13} color={colors.muted}>
-          {howLong(video.durationSec)} · {subject.name} · {topic.name}
+          {[video.durationSec ? howLong(video.durationSec) : null, subject.name, topic.name].filter(Boolean).join(' · ')}
         </T>
       </View>
 
@@ -96,7 +110,13 @@ export default function VideoLessonScreen() {
         <Bubble icon={onPhone ? 'check' : 'trend'} tint={onPhone ? colors.correctBg : colors.amber} ink={onPhone ? colors.correct : colors.amberInk} size={32} />
         <View style={{ flex: 1, gap: 2 }}>
           <T size={14} weight="semibold">
-            {onPhone ? 'On this phone: plays without data' : video.sizeBytes ? `Needs data: about ${megabytes(video.sizeBytes)}` : 'Needs data to play'}
+            {youtube
+              ? 'Plays from YouTube: needs data'
+              : onPhone
+                ? 'On this phone: plays without data'
+                : video.sizeBytes
+                  ? `Needs data: about ${megabytes(video.sizeBytes)}`
+                  : 'Needs data to play'}
           </T>
           {onPhone ? null : (
             <T size={12} lh={17} color={colors.muted}>
@@ -156,6 +176,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.row,
   },
   player: { width: '100%', height: '100%' },
+  youtube: { marginHorizontal: -20, aspectRatio: 16 / 9, minHeight: 200, backgroundColor: '#000000' },
   chapters: {
     overflow: 'hidden',
     backgroundColor: colors.card,

@@ -10,7 +10,6 @@
 // Chemistry topic ids match supabase/seed.sql. The other subjects' topics
 // are not in the database yet.
 
-import oxidationNumbersVideo from '../../assets/lessons/oxidation-numbers.mp4';
 import { NOTES } from './sample-notes';
 import type { ExamId, OptionLabel, Pack, PackLesson, PackQuestion, PackSyllabus, PackTopic, SubjectId } from './types';
 
@@ -99,19 +98,9 @@ const chemistry: Pack = {
     topic(C(32), 'chemistry', 'Chemical bonding', true, NOTES.bonding),
     topic(C(42), 'chemistry', 'Oxidation numbers', true, NOTES.oxidationNumbers,
       '- An element on its own is 0.\n- In their compounds, Group 1 metals are +1 and Group 2 metals are +2.\n- Oxygen is −2, except in peroxides (−1).\n- Hydrogen is +1, except in metal hydrides (−1).\n- In a compound the numbers add up to 0; in an ion, to its charge.',
-      {
-        title: 'Oxidation numbers, step by step',
-        file: oxidationNumbersVideo,
-        durationSec: 57,
-        silent: true,
-        chapters: [
-          { atSec: 0, name: 'Introduction' },
-          { atSec: 5, name: 'What an oxidation number is' },
-          { atSec: 9, name: 'The five rules' },
-          { atSec: 27, name: 'Worked example: KMnO₄' },
-          { atSec: 41, name: 'Worked example: Cr₂O₇²⁻' },
-        ],
-      }),
+      // The YouTube video chosen for this topic. Its length isn't recorded
+      // yet, so the app doesn't show one.
+      { title: 'Oxidation numbers', youtube: 'https://youtu.be/aPEIRfkM7dY' }),
   ],
   syllabuses: [
     syllabus('UTME', [

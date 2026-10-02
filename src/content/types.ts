@@ -66,15 +66,20 @@ export type PackNotes = {
   pdfUrl?: string;
 };
 
+// A video lesson is either a YouTube video or a video file. Give one of
+// `youtube` and `file`.
 export type PackVideo = {
   title: string;
-  // A video file bundled with the app (a require() number, used by the
-  // sample) or a direct link to an MP4. YouTube links are not supported yet.
-  file: number | string;
-  durationSec: number;
-  sizeBytes?: number; // for linked videos, so the student sees the data cost
+  // A YouTube link (or just the video's 11-character code). It plays inside
+  // the app, needs data every time, and can't be saved for offline.
+  youtube?: string;
+  // A video file bundled with the app (an imported asset, like the sample)
+  // or a direct link to an MP4.
+  file?: number | string;
+  durationSec?: number; // leave out if not known
+  sizeBytes?: number; // for linked files, so the student sees the data cost
   silent?: boolean; // no sound track: played muted, so it never interrupts the student's music
-  chapters?: { atSec: number; name: string }[];
+  chapters?: { atSec: number; name: string }[]; // video files only, for now
 };
 
 // One exam body's syllabus for a subject: its own sections, in its own

@@ -17,7 +17,7 @@ import { EXAM_NAMES, getTopic, pickExam, placementsOf, questionsForTopic, SUBJEC
 import { SET_SIZE } from '@/data/practice';
 import { latestAnswerByQuestion, missedInTopic, topicMastery } from '@/data/stats';
 import { useAppState } from '@/data/store';
-import { clock, dataLine, howLong } from '@/lib/lesson';
+import { clock, howLong, videoSummary } from '@/lib/lesson';
 import { joinWords } from '@/lib/text';
 import { colors, radius } from '@/theme/tokens';
 
@@ -108,7 +108,7 @@ export default function TopicScreen() {
           {video ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Video lesson: ${video.title}, ${howLong(video.durationSec)}`}
+              accessibilityLabel={`Video lesson: ${video.title}${video.durationSec ? `, ${howLong(video.durationSec)}` : ''}`}
               onPress={() => router.push({ pathname: '/video/[topicId]', params: { topicId: topic.id } })}
               style={({ pressed }) => [styles.video, pressed && { opacity: 0.9 }]}
             >
@@ -119,11 +119,13 @@ export default function TopicScreen() {
                 <View style={styles.play}>
                   <Icon name="play" size={22} color={colors.deepGreen} strokeWidth={2.4} />
                 </View>
-                <View style={styles.duration}>
-                  <T size={12} weight="semibold" color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
-                    {clock(video.durationSec)}
-                  </T>
-                </View>
+                {video.durationSec ? (
+                  <View style={styles.duration}>
+                    <T size={12} weight="semibold" color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+                      {clock(video.durationSec)}
+                    </T>
+                  </View>
+                ) : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, paddingBottom: 4 }}>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -131,7 +133,7 @@ export default function TopicScreen() {
                     {video.title}
                   </T>
                   <T size={12} color={colors.muted}>
-                    {howLong(video.durationSec)} · {dataLine(video).toLowerCase()}
+                    {videoSummary(video)}
                   </T>
                 </View>
                 <Icon name="chevron" size={16} strokeWidth={2.2} />
