@@ -2,10 +2,17 @@
 // exists. Every question here was written for this app (none is copied from
 // a past paper or textbook). Replace them with your reviewed questions.
 //
+// Each subject has three sample syllabuses (UTME, WAEC, NECO). They place the
+// same topics in different sections and orders, the way the real syllabuses
+// do, but the section names and objectives here are examples: copy the real
+// ones from each exam body's official syllabus before launch.
+//
 // Chemistry topic ids match supabase/seed.sql. The other subjects' topics
 // are not in the database yet.
 
-import type { ExamId, OptionLabel, Pack, PackQuestion, PackTopic, SubjectId } from './types';
+import oxidationNumbersVideo from '../../assets/lessons/oxidation-numbers.mp4';
+import { NOTES } from './sample-notes';
+import type { ExamId, OptionLabel, Pack, PackLesson, PackQuestion, PackSyllabus, PackTopic, SubjectId } from './types';
 
 const ALL_EXAMS: ExamId[] = ['UTME', 'WASSCE', 'NECO_SSCE'];
 const LABELS: OptionLabel[] = ['A', 'B', 'C', 'D'];
@@ -47,15 +54,28 @@ function q(
 function topic(
   id: string,
   subjectId: SubjectId,
-  section: string,
-  sectionPosition: number,
-  position: number,
   name: string,
-  comesUpOften = false,
+  comesUpOften: boolean,
+  notes: string,
   quickRules?: string,
-  objectives: string[] = [],
+  video?: PackLesson['video'],
 ): PackTopic {
-  return { id, subjectId, section, sectionPosition, position, name, comesUpOften, quickRules, objectives };
+  return { id, subjectId, name, comesUpOften, quickRules, lesson: { notes: { body: notes }, video } };
+}
+
+// One exam's syllabus: sections in that exam body's order, each listing its
+// topics as [topicId, objectives].
+type SectionInput = [name: string, topics: [topicId: string, objectives?: string[]][]];
+
+function syllabus(examId: ExamId, sections: SectionInput[]): PackSyllabus {
+  return {
+    examId,
+    examYear: 2027,
+    sections: sections.map(([name, topics]) => ({
+      name,
+      topics: topics.map(([topicId, objectives = []]) => ({ topicId, objectives })),
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -69,21 +89,89 @@ const chemistry: Pack = {
   version: 1,
   sample: true,
   topics: [
-    topic(C(3), 'chemistry', 'Separation of mixtures', 1, 3, 'Separation techniques', true),
-    topic(C(13), 'chemistry', 'Chemical combination', 2, 3, 'The mole and stoichiometry', true,
+    topic(C(3), 'chemistry', 'Separation techniques', true, NOTES.separation),
+    topic(C(13), 'chemistry', 'The mole and stoichiometry', true, NOTES.mole,
       '- Moles = mass ÷ molar mass.\n- Molar mass is the sum of the relative atomic masses in the formula, in g/mol.\n- One mole of any substance contains 6.02 × 10^23^ particles.'),
-    topic(C(22), 'chemistry', 'Kinetic theory of matter and gas laws', 3, 2, 'Gas laws', true,
+    topic(C(22), 'chemistry', 'Gas laws', true, NOTES.gasLaws,
       '- Boyle: P~1~V~1~ = P~2~V~2~ at constant temperature.\n- Charles: V~1~/T~1~ = V~2~/T~2~ at constant pressure.\n- Always use kelvin: K = °C + 273.'),
-    topic(C(31), 'chemistry', 'Atomic structure and bonding', 4, 1, 'Atomic structure', true,
+    topic(C(31), 'chemistry', 'Atomic structure', true, NOTES.atomicStructure,
       '- Atomic number = number of protons.\n- Mass number = protons + neutrons.\n- In a neutral atom, electrons = protons.'),
-    topic(C(32), 'chemistry', 'Atomic structure and bonding', 4, 2, 'Chemical bonding', true),
-    topic(C(42), 'chemistry', 'Oxidation and reduction', 10, 2, 'Oxidation numbers', true,
-      '- An element on its own is 0.\n- Group 1 metals are +1; Group 2 metals are +2.\n- Oxygen is −2, except in peroxides (−1).\n- Hydrogen is +1, except in metal hydrides (−1).\n- In a compound the numbers add up to 0; in an ion, to its charge.',
-      [
-        'Work out the oxidation number of an element in a compound or ion',
-        'Use oxidation numbers to tell oxidation from reduction',
-        'Use oxidation numbers in the names of compounds',
-      ]),
+    topic(C(32), 'chemistry', 'Chemical bonding', true, NOTES.bonding),
+    topic(C(42), 'chemistry', 'Oxidation numbers', true, NOTES.oxidationNumbers,
+      '- An element on its own is 0.\n- In their compounds, Group 1 metals are +1 and Group 2 metals are +2.\n- Oxygen is −2, except in peroxides (−1).\n- Hydrogen is +1, except in metal hydrides (−1).\n- In a compound the numbers add up to 0; in an ion, to its charge.',
+      {
+        title: 'Oxidation numbers, step by step',
+        file: oxidationNumbersVideo,
+        durationSec: 57,
+        silent: true,
+        chapters: [
+          { atSec: 0, name: 'Introduction' },
+          { atSec: 5, name: 'What an oxidation number is' },
+          { atSec: 9, name: 'The five rules' },
+          { atSec: 27, name: 'Worked example: KMnO₄' },
+          { atSec: 41, name: 'Worked example: Cr₂O₇²⁻' },
+        ],
+      }),
+  ],
+  syllabuses: [
+    syllabus('UTME', [
+      ['Separation of mixtures and purification', [
+        [C(3), ['Choose the right method for separating a given mixture', 'Tell pure substances from impure ones by their melting and boiling points']],
+      ]],
+      ['Chemical combination', [
+        [C(13), ['Calculate moles from mass and molar mass', 'Use balanced equations to work out reacting masses and volumes']],
+      ]],
+      ['Kinetic theory of matter and gas laws', [
+        [C(22), ['State and use Boyle’s and Charles’s laws', 'Solve problems with the general gas equation']],
+      ]],
+      ['Atomic structure and bonding', [
+        [C(31), ['Work out the protons, neutrons and electrons in an atom', 'Write the electron arrangement of the first 20 elements']],
+        [C(32), ['Tell ionic, covalent and metallic bonds apart', 'Relate the properties of a compound to its bonding']],
+      ]],
+      ['Oxidation and reduction', [
+        [C(42), ['Work out the oxidation number of an element in a compound or ion', 'Use oxidation numbers to tell oxidation from reduction', 'Use oxidation numbers in the names of compounds']],
+      ]],
+    ]),
+    syllabus('WASSCE', [
+      ['Structure of the atom', [
+        [C(31), ['Describe the particles in an atom, with their charges and masses', 'Explain isotopes and calculate relative atomic mass']],
+      ]],
+      ['Standard separation techniques for mixtures', [
+        [C(3), ['Describe filtration, distillation, chromatography and the other techniques', 'Say how each technique is used in the laboratory and in industry']],
+      ]],
+      ['Chemical bonds', [
+        [C(32), ['Explain how ionic and covalent bonds form', 'Compare the properties of ionic and covalent compounds']],
+      ]],
+      ['Stoichiometry and chemical reactions', [
+        [C(13), ['Use the mole and the Avogadro constant in calculations', 'Calculate reacting masses and volumes from equations']],
+      ]],
+      ['States of matter', [
+        [C(22), ['State Boyle’s law, Charles’s law and the general gas law', 'Use the gas laws in calculations, with temperature in kelvin']],
+      ]],
+      ['Redox reactions', [
+        [C(42), ['Explain oxidation and reduction as a change in oxidation number', 'Work out oxidation numbers in compounds and ions', 'Balance redox equations in acidic and alkaline solutions']],
+      ]],
+    ]),
+    syllabus('NECO_SSCE', [
+      ['Particulate nature of matter', [
+        [C(31), ['Describe the structure of the atom', 'Work out protons, neutrons and electrons from the atomic and mass numbers']],
+      ]],
+      ['Chemical combination', [
+        [C(32), ['Explain electrovalent and covalent combination', 'Give examples of compounds with each type of bond']],
+      ]],
+      ['Gas laws', [
+        [C(22), ['State the gas laws', 'Solve simple problems using the gas laws']],
+      ]],
+      ['Standard separation techniques for mixtures', [
+        [C(3), ['Choose and describe a technique for separating a mixture', 'Carry out simple separations in the laboratory']],
+      ]],
+      ['Mass and volume relationships', [
+        [C(13), ['Use the mole in calculations of mass and volume', 'Use the molar volume of a gas at s.t.p.']],
+      ]],
+      ['Oxidation and reduction (redox) reactions', [
+        [C(42), ['Calculate the oxidation numbers of elements in compounds', 'Use oxidation numbers in the IUPAC names of compounds', 'Identify what is oxidised and what is reduced in a reaction']],
+      ]],
+    ]),
   ],
   questions: [
     q(1, 'chemistry', C(42), 'What is the oxidation number of manganese in KMnO~4~?',
@@ -148,16 +236,36 @@ const mathematics: Pack = {
   version: 1,
   sample: true,
   topics: [
-    topic(M(1), 'mathematics', 'Number and numeration', 1, 1, 'Number bases', true,
+    topic(M(1), 'mathematics', 'Number bases', true, NOTES.numberBases,
       '- Each place is worth the base times the place to its right.\n- In base 2 the places are 1, 2, 4, 8, 16 … from the right.'),
-    topic(M(2), 'mathematics', 'Number and numeration', 1, 2, 'Indices and logarithms', true,
+    topic(M(2), 'mathematics', 'Indices and logarithms', true, NOTES.indices,
       '- a^m^ × a^n^ = a^m+n^\n- log(a^n^) = n log a\n- log(ab) = log a + log b'),
-    topic(M(3), 'mathematics', 'Algebra', 2, 1, 'Quadratic equations', true,
+    topic(M(3), 'mathematics', 'Quadratic equations', true, NOTES.quadratics,
       '- For ax^2^ + bx + c = 0: sum of roots = −b/a, product = c/a.\n- Factorise by finding two numbers that multiply to ac and add to b.'),
-    topic(M(4), 'mathematics', 'Geometry and mensuration', 3, 1, 'Circles: area and perimeter', false,
+    topic(M(4), 'mathematics', 'Circles: area and perimeter', false, NOTES.circles,
       '- Area = πr^2^\n- Circumference = 2πr'),
-    topic(M(5), 'mathematics', 'Statistics and probability', 4, 1, 'Probability', true,
-      '- Probability = favourable outcomes ÷ all possible outcomes.\n- List every outcome when coins or dice are involved.'),
+    topic(M(5), 'mathematics', 'Probability', true, NOTES.probability,
+      '- When all outcomes are equally likely, probability = favourable outcomes ÷ all possible outcomes.\n- List every outcome when coins or dice are involved.'),
+  ],
+  syllabuses: [
+    syllabus('UTME', [
+      ['Number and numeration', [[M(1)], [M(2)]]],
+      ['Algebra', [[M(3)]]],
+      ['Geometry and trigonometry', [[M(4)]]],
+      ['Statistics', [[M(5)]]],
+    ]),
+    syllabus('WASSCE', [
+      ['Number and numeration', [[M(1)], [M(2)]]],
+      ['Algebraic processes', [[M(3)]]],
+      ['Mensuration', [[M(4)]]],
+      ['Statistics and probability', [[M(5)]]],
+    ]),
+    syllabus('NECO_SSCE', [
+      ['Number and numeration', [[M(2)], [M(1)]]],
+      ['Algebraic processes', [[M(3)]]],
+      ['Geometry', [[M(4)]]],
+      ['Statistics', [[M(5)]]],
+    ]),
   ],
   questions: [
     q(101, 'mathematics', M(2), 'Given that log~10~ 2 = 0.3010, find the value of log~10~ 8.',
@@ -206,14 +314,34 @@ const physics: Pack = {
   version: 1,
   sample: true,
   topics: [
-    topic(P(1), 'physics', 'Motion', 1, 1, 'Equations of motion', true,
+    topic(P(1), 'physics', 'Equations of motion', true, NOTES.motion,
       '- v = u + at\n- s = ut + ½at^2^\n- v^2^ = u^2^ + 2as\n- "From rest" means u = 0.'),
-    topic(P(2), 'physics', 'Work, energy and power', 2, 1, 'Work, energy and power', true,
+    topic(P(2), 'physics', 'Work, energy and power', true, NOTES.energy,
       '- Potential energy = mgh\n- Kinetic energy = ½mv^2^\n- Power = work ÷ time, with time in seconds.'),
-    topic(P(3), 'physics', 'Waves', 3, 1, 'Wave properties', true,
+    topic(P(3), 'physics', 'Wave properties', true, NOTES.waves,
       '- v = fλ\n- Transverse: vibration across the direction of travel (light, water, strings).\n- Longitudinal: vibration along the direction of travel (sound).'),
-    topic(P(4), 'physics', 'Current electricity', 4, 1, 'Ohm’s law and resistors', true,
+    topic(P(4), 'physics', 'Ohm’s law and resistors', true, NOTES.ohm,
       '- V = IR\n- Series: R = R~1~ + R~2~ + …\n- Parallel: 1/R = 1/R~1~ + 1/R~2~ + …'),
+  ],
+  syllabuses: [
+    syllabus('UTME', [
+      ['Motion', [[P(1)]]],
+      ['Work, energy and power', [[P(2)]]],
+      ['Waves', [[P(3)]]],
+      ['Current electricity', [[P(4)]]],
+    ]),
+    syllabus('WASSCE', [
+      ['Interaction of matter, space and time', [[P(1)]]],
+      ['Energy: mechanical and heat', [[P(2)]]],
+      ['Waves', [[P(3)]]],
+      ['Fields', [[P(4)]]],
+    ]),
+    syllabus('NECO_SSCE', [
+      ['Interaction of matter, space and time', [[P(1)]]],
+      ['Conservation principles', [[P(2)]]],
+      ['Waves: motion without material transfer', [[P(3)]]],
+      ['Fields at rest and in motion', [[P(4)]]],
+    ]),
   ],
   questions: [
     q(201, 'physics', P(1), 'A car starts from rest and accelerates uniformly at 2 m/s^2^ for 5 s. What is its final velocity?',
@@ -262,13 +390,26 @@ const english: Pack = {
   version: 1,
   sample: true,
   topics: [
-    topic(E(1), 'english', 'Lexis and structure', 1, 1, 'Synonyms', true,
+    topic(E(1), 'english', 'Synonyms', true, NOTES.synonyms,
       '- Choose the word closest in meaning in that sentence.\n- Read the whole sentence before you look at the options.'),
-    topic(E(2), 'english', 'Lexis and structure', 1, 2, 'Antonyms', true,
+    topic(E(2), 'english', 'Antonyms', true, NOTES.antonyms,
       '- Choose the word opposite in meaning.\n- Watch for options that mean the same as the word: they are traps.'),
-    topic(E(3), 'english', 'Lexis and structure', 1, 3, 'Concord', true,
-      '- "Each", "every", "either" and "neither" take a singular verb.\n- With "neither … nor", the verb agrees with the nearer subject.\n- Two nouns that name one thing take a singular verb.'),
-    topic(E(4), 'english', 'Lexis and structure', 1, 4, 'Prepositions', false),
+    topic(E(3), 'english', 'Concord', true, NOTES.concord,
+      '- "Each", "every", "either" and "neither" on their own take a singular verb.\n- With "neither … nor", the verb agrees with the nearer subject.\n- Two nouns that name one thing take a singular verb.'),
+    topic(E(4), 'english', 'Prepositions', false, NOTES.prepositions),
+  ],
+  syllabuses: [
+    syllabus('UTME', [
+      ['Lexis and structure', [[E(1)], [E(2)], [E(3)], [E(4)]]],
+    ]),
+    syllabus('WASSCE', [
+      ['Lexis', [[E(1)], [E(2)]]],
+      ['Structure', [[E(3)], [E(4)]]],
+    ]),
+    syllabus('NECO_SSCE', [
+      ['Vocabulary development', [[E(1)], [E(2)]]],
+      ['English structure', [[E(3)], [E(4)]]],
+    ]),
   ],
   questions: [
     q(301, 'english', E(1), 'Choose the option nearest in meaning to the word in capitals.\n\nThe principal was FURIOUS when he saw the broken window.',

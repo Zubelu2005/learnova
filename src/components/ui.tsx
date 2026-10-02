@@ -135,6 +135,36 @@ export function Button({ title, onPress, kind = 'dark', icon, disabled, style, h
   );
 }
 
+// A row of pills where one is chosen, like the exam switcher on a subject.
+export function Segmented<V extends string>({ options, value, onChange, label, tone = 'white' }: {
+  options: { id: V; label: string }[];
+  value: V;
+  onChange: (id: V) => void;
+  label: string; // read out by screen readers
+  tone?: 'white' | 'grey'; // grey when it sits on a white card
+}) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, tone === 'grey' && { backgroundColor: colors.chip }]}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable
+            key={o.id}
+            accessibilityRole="radio"
+            aria-checked={on}
+            onPress={() => onChange(o.id)}
+            style={[styles.segmentedItem, on && { backgroundColor: colors.pill }]}
+          >
+            <T size={14} weight="semibold" color={on ? '#FFFFFF' : colors.ink} numberOfLines={1}>
+              {o.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function Bar({ percent, color = colors.green, track = colors.track, height = 8 }: {
   percent: number;
   color?: string;
@@ -270,6 +300,16 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.pill,
   },
+  segmented: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+  },
+  segmentedItem: { flex: 1, height: 40, paddingHorizontal: 8, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   button: {
     flexDirection: 'row',

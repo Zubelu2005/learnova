@@ -39,16 +39,59 @@ export type PackQuestion = {
   pastExam?: { examId: ExamId; year: number };
 };
 
+// A topic is one thing to learn (e.g. "Oxidation numbers"). It belongs to a
+// subject, not to an exam: each exam's syllabus points at the topics it
+// covers, so a topic's lesson, questions and progress are shared by every
+// exam that includes it.
 export type PackTopic = {
   id: string;
   subjectId: SubjectId;
   name: string;
-  section: string; // syllabus section, e.g. "Oxidation and reduction"
-  sectionPosition: number;
-  position: number;
   comesUpOften: boolean;
   quickRules?: string; // bullet lines
-  objectives: string[];
+  lesson?: PackLesson;
+};
+
+// What a student can study before practising.
+export type PackLesson = {
+  notes?: PackNotes;
+  video?: PackVideo;
+};
+
+export type PackNotes = {
+  // Markdown-lite: "## Heading" lines, bullets, numbered lines, **bold**,
+  // ~sub~ and ^sup^. Shown in the app, and turned into a PDF on the phone.
+  body: string;
+  // A ready-made PDF hosted online, if the team has made one.
+  pdfUrl?: string;
+};
+
+export type PackVideo = {
+  title: string;
+  // A video file bundled with the app (a require() number, used by the
+  // sample) or a direct link to an MP4. YouTube links are not supported yet.
+  file: number | string;
+  durationSec: number;
+  sizeBytes?: number; // for linked videos, so the student sees the data cost
+  silent?: boolean; // no sound track: played muted, so it never interrupts the student's music
+  chapters?: { atSec: number; name: string }[];
+};
+
+// One exam body's syllabus for a subject: its own sections, in its own
+// order, each listing the topics it covers and what that body expects. A
+// pack holds one syllabus per exam (the current year's), and a topic
+// appears at most once in it.
+// Same shape as syllabus_versions / syllabus_sections / syllabus_topics on
+// the server.
+export type PackSyllabus = {
+  examId: ExamId;
+  examYear: number;
+  sections: PackSyllabusSection[];
+};
+
+export type PackSyllabusSection = {
+  name: string;
+  topics: { topicId: string; objectives: string[] }[];
 };
 
 export type Pack = {
@@ -58,5 +101,6 @@ export type Pack = {
   // on the phone because those questions are not in the database.
   sample: boolean;
   topics: PackTopic[];
+  syllabuses: PackSyllabus[];
   questions: PackQuestion[];
 };

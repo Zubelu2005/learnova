@@ -5,7 +5,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export type IconName =
   | 'home' | 'book' | 'clipboard' | 'users' | 'trend' | 'flame' | 'back' | 'chevron' | 'arrowRight'
   | 'arrowUpRight' | 'close' | 'check' | 'bulb' | 'target' | 'flask' | 'refresh' | 'clock'
-  | 'calculator' | 'flag' | 'search' | 'zap' | 'leaf' | 'shield' | 'user' | 'list';
+  | 'calculator' | 'flag' | 'search' | 'zap' | 'leaf' | 'shield' | 'user' | 'list'
+  | 'down' | 'up' | 'play' | 'file' | 'download';
 
 const SHAPES: Record<IconName, React.ReactNode> = {
   home: (<><Path d="M3 10.5 12 3l9 7.5" /><Path d="M5 9.5V20h14V9.5" /><Path d="M10 20v-6h4v6" /></>),
@@ -33,6 +34,11 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   shield: <Path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
   user: (<><Circle cx={12} cy={8} r={4} /><Path d="M4 21a8 8 0 0 1 16 0" /></>),
   list: (<><Path d="M9 6h11M9 12h11M9 18h11" /><Path d="M4 6h.01M4 12h.01M4 18h.01" /></>),
+  down: <Path d="M5 9l7 7 7-7" />,
+  up: <Path d="M5 15l7-7 7 7" />,
+  play: <Path d="M8 5l11 7-11 7z" />,
+  file: (<><Path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><Path d="M14 3v5h5" /><Path d="M9 13h6M9 17h4" /></>),
+  download: <Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
 };
 
 export function Icon({ name, size = 20, color = '#151914', strokeWidth = 1.8 }: {

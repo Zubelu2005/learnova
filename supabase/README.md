@@ -9,7 +9,7 @@ battles. It takes about 20 minutes to set up.
 | File | What it does |
 | --- | --- |
 | `migrations/0001_initial_schema.sql` | Creates every table, the security rules, streaks, review queue, message filter, quiz battles and leaderboards |
-| `seed.sql` | Starter data: exams, subjects, 5 universities, part of the UTME Chemistry syllabus, one sample question and sample groups |
+| `seed.sql` | Starter data: exams, subjects, 5 universities, sample UTME, WAEC and NECO Chemistry syllabuses (the same topics arranged three ways), one sample question and sample groups |
 | `tests/` | Checks that were run on a local PostgreSQL before handing this over. You don't need them to set up Supabase |
 
 ## Set it up

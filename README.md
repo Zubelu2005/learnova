@@ -11,12 +11,20 @@ The server is Supabase, on its free plan.
 - **Today:** the day's plan (up to three short tasks), streak, exam countdowns and today's tasks.
 - **Practice:** pick an answer, check it, and the right answer and the explanation appear straight away. Each set ends with a summary.
 - **Review:** missed questions come back after 1 day, then 3 days, then 7 days.
-- **Subjects:** syllabus sections and topics with mastery for each, topic search, quick rules and the syllabus objectives.
+- **Subjects, one syllabus per exam:** JAMB, WAEC and NECO each arrange a subject in their own sections and order, so the student switches between UTME, WAEC and NECO and sees that body's list. Topics are shared: one practised for UTME is already ticked under WAEC. There is also a topic search.
+- **Topic lessons:** every topic has a Learn part (a video lesson, study notes that can be saved as a PDF, and quick rules) and a Practise part (the question set, missed questions, and what each exam body expects for the topic).
 - **CBT mock:** a timed UTME mock with four subjects, plus single WAEC and NECO papers. It has subject tabs, a question palette, flags, a calculator and keyboard shortcuts on a computer. It submits itself when the time runs out. Results show a score out of 400, each subject, the weakest topic, and a review of every missed question.
 - **Progress:** streak, study time, questions done, accuracy and the topics to fix next.
 - **Offline first:** everything is saved on the phone and works with no data. Once Supabase is connected and the student signs in, sessions and answers are sent to the server.
 
-The questions included are **samples written for testing** (36 across English, Maths, Physics and Chemistry). They're in `src/content/sample-pack.ts`. Your reviewed question bank replaces them.
+Everything a student studies here is **sample content written for testing**, and a subject teacher must check or replace it before real students use it:
+
+- 36 questions across English, Maths, Physics and Chemistry, in `src/content/sample-pack.ts`.
+- A UTME, a WAEC and a NECO syllabus for each of those subjects, in the same file. The section names and objectives are examples; copy the real ones from each body's official syllabus.
+- Study notes for all 19 sample topics, in `src/content/sample-notes.ts`.
+- One video lesson (Oxidation numbers, 57 seconds, silent), in `assets/lessons/`. It is an animation made from code; `tools/lesson-video/` has the files that made it and the Learnova intro.
+
+**Lessons, and what they cost in data.** Notes are text inside the app, so they work offline, and the app turns them into a PDF on the phone. A ready-made PDF can be linked as well (`pdfUrl`). A video is either bundled with the app, like the sample, or a direct link to an MP4 file, which the student streams. YouTube links are not supported yet, and nothing here hosts video files: Supabase's free plan is too small for them.
 
 The school list is in `src/content/schools.ts`. It was taken from Wikipedia's lists on 2 October 2026 and must be checked against JAMB's own list before launch.
 

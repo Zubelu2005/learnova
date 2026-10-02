@@ -5,7 +5,7 @@
 import type { IconName } from '@/components/Icon';
 import { colors } from '@/theme/tokens';
 import { samplePacks } from './sample-pack';
-import type { ExamId, Pack, PackQuestion, PackTopic, SubjectId } from './types';
+import type { ExamId, Pack, PackQuestion, PackSyllabus, PackTopic, SubjectId } from './types';
 
 export * from './types';
 
@@ -60,26 +60,97 @@ export function isSampleQuestion(id: string): boolean {
   return !!q && !!packBySubject.get(q.subjectId)?.sample;
 }
 
+// True while a subject still uses the bundled sample content.
+export function isSampleSubject(subjectId: SubjectId): boolean {
+  return !!packBySubject.get(subjectId)?.sample;
+}
+
 export function availableSubjects(): SubjectId[] {
   return packs.map((p) => p.subjectId);
 }
 
+// Every topic in a subject, in the pack's own order.
 export function topicsFor(subjectId: SubjectId): PackTopic[] {
-  const pack = packBySubject.get(subjectId);
-  if (!pack) return [];
-  return [...pack.topics].sort((a, b) => a.sectionPosition - b.sectionPosition || a.position - b.position);
+  return packBySubject.get(subjectId)?.topics ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// Syllabuses. Each exam body arranges a subject in its own way, so a
+// subject has one syllabus per exam. Topics are shared between them.
+// ---------------------------------------------------------------------------
+
+// Who sets each syllabus. Post-UTME has none: every university sets its own test.
+export const SYLLABUS_BODIES: Partial<Record<ExamId, string>> = {
+  UTME: 'JAMB',
+  WASSCE: 'WAEC',
+  NECO_SSCE: 'NECO',
+};
+
+export function syllabusFor(subjectId: SubjectId, examId: ExamId): PackSyllabus | undefined {
+  return packBySubject.get(subjectId)?.syllabuses.find((x) => x.examId === examId);
+}
+
+// The exams that have a syllabus for this subject, in the pack's order.
+export function syllabusExams(subjectId: SubjectId): ExamId[] {
+  return (packBySubject.get(subjectId)?.syllabuses ?? []).map((x) => x.examId);
 }
 
 export type Section = { name: string; topics: PackTopic[] };
 
-export function sectionsFor(subjectId: SubjectId): Section[] {
-  const sections: Section[] = [];
-  for (const t of topicsFor(subjectId)) {
-    const last = sections[sections.length - 1];
-    if (last && last.name === t.section) last.topics.push(t);
-    else sections.push({ name: t.section, topics: [t] });
+// One exam's syllabus as sections of topics, in that exam body's order.
+export function sectionsFor(subjectId: SubjectId, examId: ExamId): Section[] {
+  const syllabus = syllabusFor(subjectId, examId);
+  if (!syllabus) return [];
+  return syllabus.sections.map((section) => ({
+    name: section.name,
+    topics: section.topics.flatMap((entry) => {
+      const topic = topicById.get(entry.topicId);
+      return topic ? [topic] : [];
+    }),
+  }));
+}
+
+// The topics a student needs for the exams they are taking: every topic in
+// any of those exams' syllabuses, each counted once. If none of the exams
+// has a syllabus for this subject (Post-UTME only), it falls back to every topic.
+export function topicsForExams(subjectId: SubjectId, exams: ExamId[]): PackTopic[] {
+  const wanted = new Set<string>();
+  let found = false;
+  for (const examId of exams) {
+    const syllabus = syllabusFor(subjectId, examId);
+    if (!syllabus) continue;
+    found = true;
+    for (const section of syllabus.sections) {
+      for (const entry of section.topics) wanted.add(entry.topicId);
+    }
   }
-  return sections;
+  const all = topicsFor(subjectId);
+  return found ? all.filter((t) => wanted.has(t.id)) : all;
+}
+
+export type Placement = { examId: ExamId; section: string; objectives: string[] };
+
+// Where a topic sits in each exam's syllabus, one entry per exam that includes it.
+export function placementsOf(topicId: string): Placement[] {
+  const topic = topicById.get(topicId);
+  if (!topic) return [];
+  const found: Placement[] = [];
+  for (const syllabus of packBySubject.get(topic.subjectId)?.syllabuses ?? []) {
+    for (const section of syllabus.sections) {
+      const entry = section.topics.find((x) => x.topicId === topicId);
+      if (entry) {
+        found.push({ examId: syllabus.examId, section: section.name, objectives: entry.objectives });
+        break;
+      }
+    }
+  }
+  return found;
+}
+
+// Which exam's syllabus to show: the first of `preferred` that is in
+// `available`, otherwise the first available one.
+export function pickExam(available: ExamId[], preferred: (ExamId | null | undefined)[]): ExamId | undefined {
+  return preferred.find((e): e is ExamId => !!e && available.includes(e)) ?? available[0];
 }
 
 export function questionsForTopic(topicId: string): PackQuestion[] {
@@ -94,5 +165,5 @@ export function questionsForSubject(subjectId: SubjectId, examId?: ExamId): Pack
 }
 
 export function allTopics(): PackTopic[] {
-  return packs.flatMap((p) => topicsFor(p.subjectId));
+  return packs.flatMap((p) => p.topics);
 }

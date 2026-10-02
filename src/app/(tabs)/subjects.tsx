@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/Text';
 import { Bar, Bubble, Row, Screen } from '@/components/ui';
-import { allTopics, availableSubjects, EXAM_NAMES, questionsForSubject, SUBJECTS } from '@/content';
+import { allTopics, availableSubjects, EXAM_NAMES, pickExam, placementsOf, SUBJECTS, syllabusExams } from '@/content';
 import { latestAnswerByQuestion, topicsPractised } from '@/data/stats';
 import { useAppState } from '@/data/store';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -24,8 +24,18 @@ export default function SubjectsScreen() {
   const matches = useMemo(() => {
     const qq = query.trim().toLowerCase();
     if (qq.length < 2) return [];
-    return allTopics().filter((t) => t.name.toLowerCase().includes(qq) || t.section.toLowerCase().includes(qq)).slice(0, 12);
+    // A topic matches on its own name or on the name of a section it sits in, in any exam's syllabus.
+    return allTopics()
+      .filter((t) => t.name.toLowerCase().includes(qq) || placementsOf(t.id).some((p) => p.section.toLowerCase().includes(qq)))
+      .slice(0, 12);
   }, [query]);
+
+  // The section a topic sits in, in the first of the student's exams that includes it.
+  const sectionOf = (topicId: string) => {
+    const places = placementsOf(topicId);
+    const exam = pickExam(places.map((p) => p.examId), state.exams);
+    return places.find((p) => p.examId === exam)?.section;
+  };
 
   return (
     <Screen tabs>
@@ -60,7 +70,7 @@ export default function SubjectsScreen() {
                 tint={SUBJECTS[t.subjectId].tint}
                 ink={SUBJECTS[t.subjectId].ink}
                 title={t.name}
-                subtitle={`${SUBJECTS[t.subjectId].short} · ${t.section}`}
+                subtitle={[SUBJECTS[t.subjectId].short, sectionOf(t.id)].filter(Boolean).join(' · ')}
                 onPress={() => router.push({ pathname: '/topic/[topicId]', params: { topicId: t.id } })}
               />
             ))
@@ -79,8 +89,16 @@ export default function SubjectsScreen() {
           <View style={{ gap: 10 }}>
             {subjects.map((id) => {
               const meta = SUBJECTS[id];
-              const p = topicsPractised(id, latest);
-              const exams = Array.from(new Set(questionsForSubject(id).flatMap((q) => q.exams)));
+              // The bar counts every topic the student needs across their exams,
+              // each topic once. The line under it gives each exam's own share.
+              const withSyllabus = syllabusExams(id);
+              const mine = withSyllabus.filter((e) => state.exams.includes(e));
+              const exams = mine.length ? mine : withSyllabus;
+              const p = topicsPractised(id, latest, exams);
+              const perExam = exams.map((e) => {
+                const x = topicsPractised(id, latest, [e]);
+                return `${EXAM_NAMES[e]} ${x.total ? Math.round((x.practised / x.total) * 100) : 0}%`;
+              });
               return (
                 <Pressable
                   key={id}
@@ -100,9 +118,11 @@ export default function SubjectsScreen() {
                       </T>
                     </View>
                     <Bar percent={p.total ? (p.practised / p.total) * 100 : 0} height={6} />
-                    <T size={12} color={colors.muted}>
-                      {exams.map((e) => EXAM_NAMES[e]).join(' · ')}
-                    </T>
+                    {perExam.length ? (
+                      <T size={12} color={colors.muted}>
+                        {perExam.join(' · ')}
+                      </T>
+                    ) : null}
                   </View>
                 </Pressable>
               );

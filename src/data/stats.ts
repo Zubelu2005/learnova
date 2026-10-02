@@ -5,7 +5,8 @@ import {
   getQuestion,
   getTopic,
   questionsForTopic,
-  topicsFor,
+  topicsForExams,
+  type ExamId,
   type PackTopic,
   type SubjectId,
 } from '@/content';
@@ -36,8 +37,10 @@ export function topicMastery(topicId: string, latest: Map<string, Answer>): Topi
   return { mastered, total: qs.length, attempted, percent: qs.length ? Math.round((mastered / qs.length) * 100) : 0 };
 }
 
-export function topicsPractised(subjectId: SubjectId, latest: Map<string, Answer>) {
-  const topics = topicsFor(subjectId);
+// How many of the topics in these exams' syllabuses the student has tried.
+// A topic that several exams share is counted once.
+export function topicsPractised(subjectId: SubjectId, latest: Map<string, Answer>, exams: ExamId[]) {
+  const topics = topicsForExams(subjectId, exams);
   const practised = topics.filter((t) => questionsForTopic(t.id).some((q) => latest.has(q.id))).length;
   return { practised, total: topics.length };
 }

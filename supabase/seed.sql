@@ -48,7 +48,7 @@ values ('a0000000-0000-0000-0000-000000000001', 'UTME', 'chemistry', 2027, false
 on conflict do nothing;
 
 insert into public.syllabus_sections (id, syllabus_version_id, position, name) values
-  ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 1, 'Separation of mixtures'),
+  ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 1, 'Separation of mixtures and purification'),
   ('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 2, 'Chemical combination'),
   ('b0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 3, 'Kinetic theory of matter and gas laws'),
   ('b0000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001', 4, 'Atomic structure and bonding'),
@@ -69,7 +69,7 @@ insert into public.topics (id, subject_id, name, comes_up_often, quick_rules_md)
   ('c0000000-0000-0000-0000-000000000032', 'chemistry', 'Chemical bonding', true, null),
   ('c0000000-0000-0000-0000-000000000041', 'chemistry', 'Oxidation and reduction as electron transfer', false, null),
   ('c0000000-0000-0000-0000-000000000042', 'chemistry', 'Oxidation numbers', true,
-   E'- An element on its own is 0.\n- Group 1 metals are +1; Group 2 metals are +2.\n- Oxygen is −2, except in peroxides (−1).\n- Hydrogen is +1, except in metal hydrides (−1).\n- In a compound the numbers add up to 0; in an ion, to its charge.'),
+   E'- An element on its own is 0.\n- In their compounds, Group 1 metals are +1 and Group 2 metals are +2.\n- Oxygen is −2, except in peroxides (−1).\n- Hydrogen is +1, except in metal hydrides (−1).\n- In a compound the numbers add up to 0; in an ion, to its charge.'),
   ('c0000000-0000-0000-0000-000000000043', 'chemistry', 'Redox equations', false, null),
   ('c0000000-0000-0000-0000-000000000044', 'chemistry', 'Oxidising and reducing agents', false, null)
 on conflict do nothing;
@@ -91,6 +91,63 @@ insert into public.syllabus_topics (section_id, topic_id, position, objectives) 
    '{"Work out the oxidation number of an element in a compound or ion","Use oxidation numbers to tell oxidation from reduction","Use oxidation numbers in the names of compounds"}'),
   ('b0000000-0000-0000-0000-000000000010', 'c0000000-0000-0000-0000-000000000043', 3, '{}'),
   ('b0000000-0000-0000-0000-000000000010', 'c0000000-0000-0000-0000-000000000044', 4, '{}')
+on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- Sample: the same Chemistry topics placed in the WAEC and NECO
+-- syllabuses. Each exam body has its own sections, order and objectives;
+-- the topics (and their questions and lessons) are shared. The section
+-- names and objectives are examples: copy the real ones from each body's
+-- official syllabus before publishing.
+-- ---------------------------------------------------------------------
+
+insert into public.syllabus_versions (id, exam_id, subject_id, exam_year, published) values
+  ('a0000000-0000-0000-0000-000000000002', 'WASSCE',    'chemistry', 2027, false),
+  ('a0000000-0000-0000-0000-000000000003', 'NECO_SSCE', 'chemistry', 2027, false)
+on conflict do nothing;
+
+insert into public.syllabus_sections (id, syllabus_version_id, position, name) values
+  ('b1000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', 1, 'Structure of the atom'),
+  ('b1000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000002', 2, 'Standard separation techniques for mixtures'),
+  ('b1000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000002', 3, 'Chemical bonds'),
+  ('b1000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000002', 4, 'Stoichiometry and chemical reactions'),
+  ('b1000000-0000-0000-0000-000000000005', 'a0000000-0000-0000-0000-000000000002', 5, 'States of matter'),
+  ('b1000000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000002', 6, 'Redox reactions'),
+  ('b2000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000003', 1, 'Particulate nature of matter'),
+  ('b2000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003', 2, 'Chemical combination'),
+  ('b2000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000003', 3, 'Gas laws'),
+  ('b2000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000003', 4, 'Standard separation techniques for mixtures'),
+  ('b2000000-0000-0000-0000-000000000005', 'a0000000-0000-0000-0000-000000000003', 5, 'Mass and volume relationships'),
+  ('b2000000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000003', 6, 'Oxidation and reduction (redox) reactions')
+on conflict do nothing;
+
+insert into public.syllabus_topics (section_id, topic_id, position, objectives) values
+  -- WAEC
+  ('b1000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000031', 1,
+   '{"Describe the particles in an atom, with their charges and masses","Explain isotopes and calculate relative atomic mass"}'),
+  ('b1000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000003', 1,
+   '{"Describe filtration, distillation, chromatography and the other techniques","Say how each technique is used in the laboratory and in industry"}'),
+  ('b1000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000032', 1,
+   '{"Explain how ionic and covalent bonds form","Compare the properties of ionic and covalent compounds"}'),
+  ('b1000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-000000000013', 1,
+   '{"Use the mole and the Avogadro constant in calculations","Calculate reacting masses and volumes from equations"}'),
+  ('b1000000-0000-0000-0000-000000000005', 'c0000000-0000-0000-0000-000000000022', 1,
+   '{"State Boyle''s law, Charles''s law and the general gas law","Use the gas laws in calculations, with temperature in kelvin"}'),
+  ('b1000000-0000-0000-0000-000000000006', 'c0000000-0000-0000-0000-000000000042', 1,
+   '{"Explain oxidation and reduction as a change in oxidation number","Work out oxidation numbers in compounds and ions","Balance redox equations in acidic and alkaline solutions"}'),
+  -- NECO
+  ('b2000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000031', 1,
+   '{"Describe the structure of the atom","Work out protons, neutrons and electrons from the atomic and mass numbers"}'),
+  ('b2000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000032', 1,
+   '{"Explain electrovalent and covalent combination","Give examples of compounds with each type of bond"}'),
+  ('b2000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000022', 1,
+   '{"State the gas laws","Solve simple problems using the gas laws"}'),
+  ('b2000000-0000-0000-0000-000000000004', 'c0000000-0000-0000-0000-000000000003', 1,
+   '{"Choose and describe a technique for separating a mixture","Carry out simple separations in the laboratory"}'),
+  ('b2000000-0000-0000-0000-000000000005', 'c0000000-0000-0000-0000-000000000013', 1,
+   '{"Use the mole in calculations of mass and volume","Use the molar volume of a gas at s.t.p."}'),
+  ('b2000000-0000-0000-0000-000000000006', 'c0000000-0000-0000-0000-000000000042', 1,
+   '{"Calculate the oxidation numbers of elements in compounds","Use oxidation numbers in the IUPAC names of compounds","Identify what is oxidised and what is reduced in a reaction"}')
 on conflict do nothing;
 
 

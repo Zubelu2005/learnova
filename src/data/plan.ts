@@ -2,7 +2,7 @@
 // first, then topics the student hasn't tried, then their weakest ones,
 // spread across different subjects.
 
-import { questionsForTopic, topicsFor } from '@/content';
+import { questionsForTopic, topicsForExams } from '@/content';
 import { daysBetween, lagosDay, type Day } from '@/lib/dates';
 import { newId } from '@/lib/ids';
 import { estimateMinutes, reviewSet, SET_SIZE, topicSet } from './practice';
@@ -25,7 +25,7 @@ export function buildPlan(state: AppState, day: Day = lagosDay()): PlanTask[] {
   const subjects = [...state.subjects.slice(offset), ...state.subjects.slice(0, offset)];
 
   const candidates = subjects.flatMap((subjectId, subjectRank) =>
-    topicsFor(subjectId)
+    topicsForExams(subjectId, state.exams)
       .filter((t) => questionsForTopic(t.id).length > 0)
       .map((t) => {
         const m = topicMastery(t.id, latest);

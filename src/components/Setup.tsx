@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { EXAM_NAMES, SUBJECTS, type ExamId } from '@/content';
 import type { AppState } from '@/data/store';
+import { joinWords } from '@/lib/text';
 import { colors, radius } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
@@ -148,11 +149,6 @@ export function Choice({ selected, onPress, title, subtitle, mark = 'check', dis
 }
 
 const SHORT_EXAM: Record<ExamId, string> = { ...EXAM_NAMES };
-
-function joinWords(words: string[]): string {
-  if (words.length <= 1) return words[0] ?? '';
-  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
-}
 
 // The student's setup answers as short lines, for the "all set" screen and Profile.
 export function setupSummary(state: AppState) {

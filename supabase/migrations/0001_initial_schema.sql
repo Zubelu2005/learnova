@@ -113,7 +113,18 @@ create table public.topics (
   name            text not null,
   quick_rules_md  text,                  -- the "Quick rules" card on the topic page
   comes_up_often  boolean not null default false,
-  unique (subject_id, name)
+  -- The lesson on the topic's Learn tab. Every part is optional. A topic is
+  -- shared by all the exams that include it, so its lesson is made once.
+  notes_md           text,               -- study notes: shown in the app, saved as a PDF on the phone
+  notes_pdf_path     text,               -- a ready-made PDF in Storage, if the team has one
+  video_url          text,               -- direct link to an MP4 file
+  video_title        text,
+  video_duration_sec int check (video_duration_sec > 0),
+  video_size_bytes   bigint check (video_size_bytes > 0),  -- so the app can show the data cost
+  video_chapters     jsonb not null default '[]',          -- [{"atSec": 0, "name": "Introduction"}]
+  unique (subject_id, name),
+  -- a video needs a title and a length to be listed
+  check (video_url is null or (video_title is not null and video_duration_sec is not null))
 );
 
 create table public.syllabus_topics (
