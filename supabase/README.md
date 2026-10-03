@@ -27,7 +27,19 @@ The sample questions are stored as **drafts**, not live, because nothing goes li
    In the **Table Editor** you should now see tables such as `profiles`, `questions` and `universities` (281 rows).
 4. **Turn on sign-in with an email code.** In **Authentication**:
    - Under **Sign In / Providers**, make sure **Email** is on, and set **Email OTP Length** to 6.
-   - Under **Emails** (templates), open **Magic Link** and then **Confirm signup**, and in both put the code in the message, for example:
+   - **Connect an email sender** under **Emails → SMTP settings**. A new free project can't change the wording of its emails until this is done, and the built-in sender only delivers to your own Supabase email, about 2 an hour. For testing, a Gmail account works: turn on 2-Step Verification, create an app password at [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords), then enter:
+
+     | Box | Value |
+     | --- | --- |
+     | Sender email | the Gmail address |
+     | Sender name | `Learnova` |
+     | Host | `smtp.gmail.com` |
+     | Port number | `587` |
+     | Username | the Gmail address |
+     | Password | the 16-letter app password, with no spaces |
+
+     Supabase warns that Gmail is meant for personal email; that is fine for testing. Codes can then go to any address, about 30 an hour. Before real students use the app, switch to an email service made for this (for example Brevo or Resend) so codes don't land in spam.
+   - Under **Emails** (templates), open **Magic Link** and then **Confirm sign up**, and in both put the code in the message, for example:
 
      ```html
      <h2>Your Learnova code</h2>
@@ -36,8 +48,6 @@ The sample questions are stored as **drafts**, not live, because nothing goes li
      ```
 
      Without `{{ .Token }}` the email carries a link instead of a code, and the app has nothing to type in.
-
-   **While testing**, Supabase's own email sender only delivers to the email addresses of your Supabase team (yours), and only about 2 emails an hour. Sign up in the app with the same email as your Supabase account. Before real students use it, connect a free email service (for example Brevo or Resend) under **Authentication → Emails → SMTP settings**.
 5. **Make yourself admin.** Create your account in the app (or under **Authentication → Users → Add user**), copy your user ID, and run this in the SQL Editor:
 
    ```sql
@@ -45,7 +55,14 @@ The sample questions are stored as **drafts**, not live, because nothing goes li
    ```
 
    Add your moderators the same way with `'moderator'`, and your cousin and question writers with `'writer'`, `'reviewer'` or `'editor'`.
-6. **Give the app its keys.** In **Project Settings → API Keys**, copy the **Project URL** and the **publishable key** (older projects call it the **anon** key). In the main folder, copy `.env.example` to a new file called `.env` and paste them in, then stop and start `npx expo start`. `.env` is never uploaded to GitHub, so if you download a fresh ZIP, move `.env` into the new folder as you do with `node_modules`.
+6. **Give the app its keys.** In the main folder, copy `.env.example` to a new file called `.env`. It needs exactly two lines:
+
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+   EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+   ```
+
+   The URL is the **Project URL** and ends at `.supabase.co` (nothing like `/rest/v1/` after it). The key is the **publishable key** from **Project Settings → API Keys** (older projects call it the **anon** key). Then start the app with `npx expo start -c`. The second line it prints should be `env: export EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_KEY`; if either name is missing, the file has a mistake. `.env` is never uploaded to GitHub.
 
    **Never** put the secret key (older projects call it `service_role`) in the app, in GitHub or in a chat message. It bypasses every security rule.
 
