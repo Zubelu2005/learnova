@@ -1,0 +1,48 @@
+# What is left out when the project is sent to Expo's build servers.
+# This file is used INSTEAD of .gitignore for builds, so it repeats
+# .gitignore, with one difference: .env IS sent, because the built app needs
+# the two public Supabase values in it. Never put a secret key in .env.
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# Not needed to build the app
+/supabase
+/tools
