@@ -3,7 +3,7 @@
 
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import type { IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
@@ -11,9 +11,10 @@ import { T } from '@/components/Text';
 import { Bubble, Button, Screen } from '@/components/ui';
 import { accountsAvailable } from '@/data/account';
 import { setFirstName, useAppState } from '@/data/store';
-import { colors, fonts } from '@/theme/tokens';
+import { themed, useColors, type Palette } from '@/theme/theme';
+import { fonts } from '@/theme/tokens';
 
-const POINTS: { icon: IconName; tint: string; ink: string; text: string }[] = [
+const points = (colors: Palette): { icon: IconName; tint: string; ink: string; text: string }[] => [
   { icon: 'bulb', tint: colors.amber, ink: colors.amberInk, text: 'Every answer explained the moment you check it' },
   { icon: 'clipboard', tint: colors.lavender, ink: colors.lavenderInk, text: 'Timed mocks that look like the real CBT' },
   { icon: 'flame', tint: colors.peach, ink: colors.peachInk, text: 'A short plan each day and a streak to keep' },
@@ -22,6 +23,8 @@ const POINTS: { icon: IconName; tint: string; ink: string; text: string }[] = [
 export default function WelcomeScreen() {
   const state = useAppState();
   const [name, setName] = useState('');
+  const colors = useColors();
+  const styles = useStyles();
 
   // Once there is a name, this student has been welcomed already.
   if (state.firstName) return <Redirect href={state.setupDone ? '/' : '/setup/exams'} />;
@@ -84,7 +87,7 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={{ gap: 12 }}>
-        {POINTS.map((p) => (
+        {points(colors).map((p) => (
           <View key={p.text} style={styles.point}>
             <Bubble icon={p.icon} tint={p.tint} ink={p.ink} size={36} />
             <T size={14} lh={20} color={colors.inkSoft} style={{ flex: 1 }}>
@@ -97,7 +100,7 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 },
   form: {
     gap: 12,
@@ -119,4 +122,4 @@ const styles = StyleSheet.create({
   },
   haveAccount: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   point: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-});
+}));

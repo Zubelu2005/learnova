@@ -9,7 +9,7 @@ import { T } from '@/components/Text';
 import { Bubble, Button, Card, Screen } from '@/components/ui';
 import { accountsAvailable } from '@/data/account';
 import { setAbout, useAppState, type AgeBand, type ClassLevel } from '@/data/store';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 const CLASSES: ClassLevel[] = ['SS1', 'SS2', 'SS3', 'Finished school'];
 const AGES: { id: AgeBand; label: string }[] = [
@@ -19,6 +19,7 @@ const AGES: { id: AgeBand; label: string }[] = [
 
 export default function SetupAbout() {
   const state = useAppState();
+  const colors = useColors();
   // A student with no account yet is offered one before the last screen.
   const flow = useSetupFlow(accountsAvailable && !state.accountId ? '/account/email?mode=save&from=setup' : '/setup/done');
   const [classLevel, setClassLevel] = useState<ClassLevel | null>(state.classLevel);

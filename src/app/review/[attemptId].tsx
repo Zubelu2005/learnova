@@ -3,7 +3,7 @@
 
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Markdown } from '@/components/Markdown';
@@ -11,9 +11,12 @@ import { Rich, T } from '@/components/Text';
 import { BackButton, Card, Screen, TitlePill, TopBar } from '@/components/ui';
 import { getQuestion, SUBJECTS } from '@/content';
 import { useAppState } from '@/data/store';
-import { colors, radius } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 export default function ReviewScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
   const state = useAppState();
   const attempt = state.mocks[attemptId];
@@ -55,7 +58,7 @@ export default function ReviewScreen() {
             onPress={() => setFilter(f)}
             style={[styles.segmentItem, filter === f && styles.segmentOn]}
           >
-            <T size={14} weight="semibold" color={filter === f ? '#FFFFFF' : colors.ink}>
+            <T size={14} weight="semibold" color={filter === f ? colors.onPill : colors.ink}>
               {f === 'missed' ? `Missed (${items.filter((x) => !x.right).length})` : `All (${items.length})`}
             </T>
           </Pressable>
@@ -123,11 +126,11 @@ export default function ReviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   segment: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignSelf: 'flex-start' },
   segmentItem: { paddingHorizontal: 16, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   segmentOn: { backgroundColor: colors.pill },
   answer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, borderWidth: 1.5 },
   right: { backgroundColor: colors.correctBg, borderColor: colors.correct },
   wrong: { backgroundColor: colors.wrongBg, borderColor: colors.wrong },
-});
+}));

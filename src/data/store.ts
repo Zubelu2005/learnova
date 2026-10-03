@@ -23,6 +23,9 @@ export type Session = {
   startedAt: string;
   finishedAt?: string;
   correctCount?: number;
+  // true when this is a set's missed questions being done again straight
+  // away. Kept on this phone only.
+  redo?: boolean;
 };
 
 export type Answer = {
@@ -273,10 +276,12 @@ export function startSession(input: {
   subjectId?: SubjectId;
   topicId?: string;
   examId?: ExamId;
+  redo?: boolean;
 }): Session {
   const session: Session = {
     id: newId(),
     kind: input.kind,
+    redo: input.redo || undefined,
     subjectId: input.subjectId,
     topicId: input.topicId,
     examId: input.examId,
@@ -445,6 +450,11 @@ export function savePlan(day: Day, tasks: PlanTask[]): void {
     const plans = Object.fromEntries(Object.entries(s.plans).filter(([d]) => d >= oldest));
     return { ...s, plans: { ...plans, [day]: tasks } };
   });
+}
+
+// Adds a task to a day's plan ("I have more time today").
+export function addPlanTask(day: Day, task: PlanTask): void {
+  update((s) => ({ ...s, plans: { ...s.plans, [day]: [...(s.plans[day] ?? []), task] } }));
 }
 
 // ---------------------------------------------------------------------------

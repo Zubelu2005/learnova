@@ -4,11 +4,12 @@
 //
 // Params: kind = 'topic_set' (with topicId), 'past_questions' (with
 // topicId: licensed past-paper questions, newest year first) or 'review'
-// (optionally with topicId, to review only that topic's misses).
+// (optionally with topicId, to review only that topic's misses, or with
+// ids: the questions to redo, separated by commas).
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Markdown } from '@/components/Markdown';
@@ -18,12 +19,17 @@ import { EXAM_NAMES, getQuestion, getTopic, SUBJECTS, type PackQuestion } from '
 import { pastQuestionSet, reviewSet, topicSet } from '@/data/practice';
 import { streak } from '@/data/stats';
 import { finishSession, getState, recordAnswer, startSession, useAppState } from '@/data/store';
-import { colors, radius } from '@/theme/tokens';
+import { light, themed, toneOf, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 type Outcome = 'right' | 'wrong';
 
 export default function PracticeScreen() {
-  const params = useLocalSearchParams<{ kind?: string; topicId?: string }>();
+  const colors = useColors();
+  const styles = useStyles();
+  const optionStyle = useOptionStyle();
+  const letterStyle = useLetterStyle();
+  const params = useLocalSearchParams<{ kind?: string; topicId?: string; ids?: string }>();
   const kind = params.kind === 'review' ? 'review' : params.kind === 'past_questions' ? 'past_questions' : 'topic_set';
   const topicId = params.topicId || undefined;
   const topic = topicId ? getTopic(topicId) : undefined;
@@ -31,7 +37,9 @@ export default function PracticeScreen() {
   // The set is fixed when the screen opens.
   const [questionIds] = useState(() =>
     kind === 'review'
-      ? reviewSet(getState(), topicId)
+      ? params.ids
+        ? params.ids.split(',').filter((id) => !!getQuestion(id))
+        : reviewSet(getState(), topicId)
       : !topicId
         ? []
         : kind === 'past_questions'
@@ -49,6 +57,8 @@ export default function PracticeScreen() {
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const [finished, setFinished] = useState(false);
   const sessionId = useRef<string | null>(null);
+  // The same id, kept for the summary once the set is finished.
+  const [finishedId, setFinishedId] = useState<string | null>(null);
   const shownAt = useRef(0);
   useEffect(() => {
     shownAt.current = Date.now();
@@ -78,7 +88,7 @@ export default function PracticeScreen() {
   }
 
   if (finished) {
-    return <Summary questions={questions} outcomes={outcomes} kind={kind} topicId={topicId} />;
+    return <Summary questions={questions} outcomes={outcomes} kind={kind} topicId={topicId} sessionId={finishedId} />;
   }
 
   const q = questions[index];
@@ -91,6 +101,7 @@ export default function PracticeScreen() {
         subjectId: topic?.subjectId ?? (kind === 'review' ? undefined : q.subjectId),
         topicId,
         questionIds,
+        redo: !!params.ids,
       }).id;
     }
     const a = recordAnswer(sessionId.current, q.id, optionId, Date.now() - shownAt.current);
@@ -104,6 +115,7 @@ export default function PracticeScreen() {
 
   function next() {
     if (isLast) {
+      setFinishedId(sessionId.current);
       setFinished(true);
       return;
     }
@@ -127,7 +139,7 @@ export default function PracticeScreen() {
         )
       }
     >
-      <TopBar left={<BackButton />} title={<TitlePill title={title} dot={subject?.ink} />} />
+      <TopBar left={<BackButton />} title={<TitlePill title={title} dot={subject ? toneOf(colors, subject.tone).ink : undefined} />} />
 
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
@@ -171,7 +183,7 @@ export default function PracticeScreen() {
               style={[styles.option, optionStyle[state]]}
             >
               <View style={[styles.letter, letterStyle[state]]}>
-                <T size={13} weight="bold" color={state === 'idle' || state === 'dim' ? colors.muted : '#FFFFFF'}>
+                <T size={13} weight="bold" color={state === 'idle' || state === 'dim' ? colors.muted : colors.onPill}>
                   {o.label}
                 </T>
               </View>
@@ -217,6 +229,7 @@ export default function PracticeScreen() {
 }
 
 function Segments({ total, outcomes }: { total: number; outcomes: Outcome[] }) {
+  const colors = useColors();
   const right = outcomes.filter((o) => o === 'right').length;
   const wrong = outcomes.length - right;
   return (
@@ -239,12 +252,15 @@ function Segments({ total, outcomes }: { total: number; outcomes: Outcome[] }) {
   );
 }
 
-function Summary({ questions, outcomes, kind, topicId }: {
+function Summary({ questions, outcomes, kind, topicId, sessionId }: {
   questions: PackQuestion[];
   outcomes: Outcome[];
   kind: 'topic_set' | 'review' | 'past_questions';
   topicId?: string;
+  sessionId: string | null;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const state = useAppState();
   const s = streak(state);
   const right = outcomes.filter((o) => o === 'right').length;
@@ -309,27 +325,37 @@ function Summary({ questions, outcomes, kind, topicId }: {
           ))}
         </Card>
       ) : null}
+
+      {sessionId ? (
+        <Button
+          kind="light"
+          title="See every answer and explanation"
+          icon="arrowRight"
+          // Takes this screen's place, so "back" from the answers leaves the set.
+          onPress={() => router.replace({ pathname: '/set/[sessionId]', params: { sessionId } })}
+        />
+      ) : null}
     </Screen>
   );
 }
 
-const optionStyle = StyleSheet.create({
+const useOptionStyle = themed((colors) => ({
   idle: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 },
-  picked: { backgroundColor: '#F4FBEA', borderColor: colors.green, borderWidth: 2 },
+  picked: { backgroundColor: colors.limeWash, borderColor: colors.green, borderWidth: 2 },
   right: { backgroundColor: colors.correctBg, borderColor: colors.correct, borderWidth: 2 },
   wrong: { backgroundColor: colors.wrongBg, borderColor: colors.wrong, borderWidth: 2 },
   dim: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 },
-});
+}));
 
-const letterStyle = StyleSheet.create({
+const useLetterStyle = themed((colors) => ({
   idle: { backgroundColor: colors.chip },
   picked: { backgroundColor: colors.green },
   right: { backgroundColor: colors.correct },
   wrong: { backgroundColor: colors.wrong },
   dim: { backgroundColor: colors.chip },
-});
+}));
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -350,8 +376,9 @@ const styles = StyleSheet.create({
     height: 30,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
-    backgroundColor: colors.limePale,
+    // Sits on the lime card, which is the same in both themes, so it stays light.
+    backgroundColor: light.limePale,
   },
   missedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
-});
+}));

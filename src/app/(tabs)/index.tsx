@@ -2,7 +2,7 @@
 
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
@@ -12,11 +12,12 @@ import { T } from '@/components/Text';
 import { Bar, Button, Card, DoneChip, Row, Screen, SectionHeader } from '@/components/ui';
 import { EXAM_NAMES, getTopic, SUBJECTS } from '@/content';
 import { EXAM_DATES } from '@/content/exam-dates';
-import { buildPlan, isTaskDone } from '@/data/plan';
+import { buildPlan, isTaskDone, taskSession } from '@/data/plan';
 import { streak } from '@/data/stats';
 import { getState, hasStorageProblem, savePlan, useAppState, type AppState, type PlanTask } from '@/data/store';
 import { daysBetween, lagosDay } from '@/lib/dates';
-import { colors, radius } from '@/theme/tokens';
+import { light, themed, toneOf, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -32,18 +33,14 @@ function openTask(t: PlanTask) {
 }
 
 function doneResult(state: AppState, t: PlanTask, today: string) {
-  const s = Object.values(state.sessions).find(
-    (x) =>
-      x.finishedAt &&
-      lagosDay(x.finishedAt) === today &&
-      x.kind === t.kind &&
-      (t.kind === 'review' ? !x.topicId : x.topicId === t.topicId),
-  );
+  const s = taskSession(state, t, today);
   return s ? `${plural(s.questionIds.length, 'question')} · ${s.correctCount ?? 0} correct` : '';
 }
 
 export default function TodayScreen() {
   const state = useAppState();
+  const colors = useColors();
+  const styles = useStyles();
   const today = lagosDay();
   const [streakOpen, setStreakOpen] = useState(false);
 
@@ -143,7 +140,7 @@ export default function TodayScreen() {
       <Card tone="lime">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={styles.planIcon}>
-            <Icon name="target" size={22} color="#FFFFFF" />
+            <Icon name="target" size={22} color={light.onPill} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <T size={18} weight="bold" color={colors.deepGreen}>
@@ -201,19 +198,22 @@ export default function TodayScreen() {
 
       {plan.length > 0 ? (
         <View style={{ gap: 12 }}>
-          <SectionHeader title="Today's tasks" />
+          <SectionHeader title="Today's tasks" action="Full plan" onAction={() => router.push('/plan')} />
           {plan.map((t) => {
-            const isDone = isTaskDone(state, t, today);
+            const session = taskSession(state, t, today);
+            const isDone = !!session;
             const subject = t.subjectId ? SUBJECTS[t.subjectId] : undefined;
+            const tone = toneOf(colors, subject?.tone);
             return (
               <Row
                 key={t.id}
                 icon={t.kind === 'review' ? 'refresh' : subject?.icon ?? 'book'}
-                tint={t.kind === 'review' ? colors.peach : subject?.tint ?? colors.teal}
-                ink={t.kind === 'review' ? colors.peachInk : subject?.ink ?? colors.tealInk}
+                tint={t.kind === 'review' ? colors.peach : tone.tint}
+                ink={t.kind === 'review' ? colors.peachInk : tone.ink}
                 title={taskTitle(t)}
                 subtitle={isDone ? doneResult(state, t, today) : t.kind === 'review' ? 'From your earlier practice' : `${plural(t.questionCount, 'question')} · about ${t.minutes} min`}
-                onPress={() => openTask(t)}
+                // A finished task opens its answers; the others start the set.
+                onPress={() => (session ? router.push({ pathname: '/set/[sessionId]', params: { sessionId: session.id } }) : openTask(t))}
                 right={isDone ? <DoneChip /> : undefined}
               />
             );
@@ -245,7 +245,7 @@ export default function TodayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   hello: {
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.green,
+    backgroundColor: light.green, // on the lime card: the same in both themes
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -298,4 +298,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 2,
   },
-});
+}));

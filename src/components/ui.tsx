@@ -2,14 +2,15 @@
 
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, MAX_WIDTH, radius, TAB_BAR_SPACE } from '@/theme/tokens';
+import { LightOnly, themed, useColors } from '@/theme/theme';
+import { MAX_WIDTH, radius, TAB_BAR_SPACE } from '@/theme/tokens';
 import { Icon, type IconName } from './Icon';
 import { T } from './Text';
 
-export function Screen({ children, tabs = false, scroll = true, bg = colors.ground, gap = 16, footer }: {
+export function Screen({ children, tabs = false, scroll = true, bg: givenBg, gap = 16, footer }: {
   children: ReactNode;
   tabs?: boolean; // leave room for the floating nav bar
   scroll?: boolean;
@@ -18,6 +19,9 @@ export function Screen({ children, tabs = false, scroll = true, bg = colors.grou
   footer?: ReactNode; // pinned to the bottom, outside the scroll area
 }) {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const styles = useStyles();
+  const bg = givenBg ?? colors.ground;
   const bottom = (tabs ? TAB_BAR_SPACE : 24) + insets.bottom;
   const inner = (
     <View style={[styles.column, { gap }]}>{children}</View>
@@ -48,7 +52,17 @@ export function Card({ children, style, tone = 'white' }: {
   style?: StyleProp<ViewStyle>;
   tone?: 'white' | 'lime';
 }) {
-  return <View style={[tone === 'lime' ? styles.limeCard : styles.card, style]}>{children}</View>;
+  const styles = useStyles();
+  // Lime is the same bright colour in both themes, so what sits on a lime
+  // card (text, buttons) keeps its light-theme colours.
+  if (tone === 'lime') {
+    return (
+      <View style={[styles.limeCard, style]}>
+        <LightOnly>{children}</LightOnly>
+      </View>
+    );
+  }
+  return <View style={[styles.card, style]}>{children}</View>;
 }
 
 export function CircleButton({ icon, label, onPress, size = 44 }: {
@@ -57,6 +71,7 @@ export function CircleButton({ icon, label, onPress, size = 44 }: {
   onPress: () => void;
   size?: number;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -81,6 +96,7 @@ export function BackButton({ label = 'Back', fallback = '/' }: { label?: string;
 }
 
 export function TitlePill({ title, dot }: { title: string; dot?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.titlePill}>
       {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
@@ -92,6 +108,7 @@ export function TitlePill({ title, dot }: { title: string; dot?: string }) {
 }
 
 export function TopBar({ left, title, right }: { left?: ReactNode; title?: ReactNode; right?: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.topBar}>
       <View style={{ width: 44 }}>{left}</View>
@@ -112,8 +129,11 @@ export function Button({ title, onPress, kind = 'dark', icon, disabled, style, h
   style?: StyleProp<ViewStyle>;
   height?: number;
 }) {
-  const bg = { dark: colors.pill, light: colors.card, lime: colors.lime, white: colors.card }[kind];
-  const fg = { dark: '#FFFFFF', light: colors.ink, lime: colors.deepGreen, white: colors.ink }[kind];
+  const colors = useColors();
+  const styles = useStyles();
+  // 'white' sits on a lime card, so it keeps its light colours in both themes.
+  const bg = { dark: colors.pill, light: colors.card, lime: colors.lime, white: '#FFFFFF' }[kind];
+  const fg = { dark: colors.onPill, light: colors.ink, lime: colors.deepGreen, white: '#151914' }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -143,6 +163,8 @@ export function Segmented<V extends string>({ options, value, onChange, label, t
   label: string; // read out by screen readers
   tone?: 'white' | 'grey'; // grey when it sits on a white card
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, tone === 'grey' && { backgroundColor: colors.chip }]}>
       {options.map((o) => {
@@ -155,7 +177,7 @@ export function Segmented<V extends string>({ options, value, onChange, label, t
             onPress={() => onChange(o.id)}
             style={[styles.segmentedItem, on && { backgroundColor: colors.pill }]}
           >
-            <T size={14} weight="semibold" color={on ? '#FFFFFF' : colors.ink} numberOfLines={1}>
+            <T size={14} weight="semibold" color={on ? colors.onPill : colors.ink} numberOfLines={1}>
               {o.label}
             </T>
           </Pressable>
@@ -165,16 +187,17 @@ export function Segmented<V extends string>({ options, value, onChange, label, t
   );
 }
 
-export function Bar({ percent, color = colors.green, track = colors.track, height = 8 }: {
+export function Bar({ percent, color, track, height = 8 }: {
   percent: number;
   color?: string;
   track?: string;
   height?: number;
 }) {
+  const colors = useColors();
   const p = Math.max(0, Math.min(100, percent));
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: track, overflow: 'hidden' }}>
-      <View style={{ width: `${p}%`, height, borderRadius: height, backgroundColor: color }} />
+    <View style={{ height, borderRadius: height, backgroundColor: track ?? colors.track, overflow: 'hidden' }}>
+      <View style={{ width: `${p}%`, height, borderRadius: height, backgroundColor: color ?? colors.green }} />
     </View>
   );
 }
@@ -197,6 +220,8 @@ export function Row({ icon, tint, ink, title, subtitle, onPress, right, disabled
   right?: ReactNode;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
@@ -221,6 +246,7 @@ export function Row({ icon, tint, ink, title, subtitle, onPress, right, disabled
 }
 
 export function GoChip() {
+  const styles = useStyles();
   return (
     <View style={styles.goChip}>
       <Icon name="arrowUpRight" size={16} strokeWidth={2} />
@@ -229,6 +255,8 @@ export function GoChip() {
 }
 
 export function DoneChip() {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View accessibilityLabel="Done" style={[styles.goChip, { borderWidth: 0, backgroundColor: colors.correctBg }]}>
       <Icon name="check" size={18} color={colors.correct} strokeWidth={2.2} />
@@ -236,10 +264,11 @@ export function DoneChip() {
   );
 }
 
-export function Tag({ text, bg = colors.teal, color = colors.tealInk }: { text: string; bg?: string; color?: string }) {
+export function Tag({ text, bg, color }: { text: string; bg?: string; color?: string }) {
+  const colors = useColors();
   return (
-    <View style={{ alignSelf: 'flex-start', backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill }}>
-      <T size={12} weight="semibold" color={color}>
+    <View style={{ alignSelf: 'flex-start', backgroundColor: bg ?? colors.teal, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill }}>
+      <T size={12} weight="semibold" color={color ?? colors.tealInk}>
         {text}
       </T>
     </View>
@@ -247,6 +276,7 @@ export function Tag({ text, bg = colors.teal, color = colors.tealInk }: { text: 
 }
 
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const colors = useColors();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
       <T size={18} weight="semibold">
@@ -263,7 +293,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   card: {
     backgroundColor: colors.card,
@@ -336,8 +366,8 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#D6DDD1',
+    borderColor: colors.dot,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

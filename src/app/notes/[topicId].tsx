@@ -4,20 +4,22 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { Markdown } from '@/components/Markdown';
 import { T } from '@/components/Text';
 import { BackButton, Button, CircleButton, Screen, TitlePill, TopBar } from '@/components/ui';
 import { getTopic, isSampleSubject, questionsForTopic, SUBJECTS } from '@/content';
 import { saveNotesAsPdf, shareNotesPdf, type NotesDocument } from '@/lib/notes-pdf';
-import { colors } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
 
 export default function NotesScreen() {
   const { topicId } = useLocalSearchParams<{ topicId: string }>();
   const topic = getTopic(topicId);
   const notes = topic?.lesson?.notes;
   const [problem, setProblem] = useState<string | null>(null);
+  const colors = useColors();
+  const styles = useStyles();
 
   if (!topic || !notes) {
     return (
@@ -129,7 +131,7 @@ export default function NotesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   // Looks like a sheet of paper on the green ground.
   page: {
     gap: 12,
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: '#D6DDD1',
+    borderColor: colors.dot,
     borderRadius: 8,
   },
-});
+}));

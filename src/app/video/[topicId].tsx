@@ -6,20 +6,23 @@ import { useEventListener } from 'expo';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { T } from '@/components/Text';
 import { BackButton, Bubble, Button, Card, Screen, TitlePill, TopBar } from '@/components/ui';
 import { YouTubePlayer } from '@/components/YouTubePlayer';
 import { getTopic, questionsForTopic, SUBJECTS } from '@/content';
 import { clock, howLong, isOnPhone, megabytes, youtubeId } from '@/lib/lesson';
-import { colors, radius } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 export default function VideoLessonScreen() {
   const { topicId } = useLocalSearchParams<{ topicId: string }>();
   const topic = getTopic(topicId);
   const video = topic?.lesson?.video;
   const [now, setNow] = useState(0);
+  const colors = useColors();
+  const styles = useStyles();
 
   const youtube = video ? youtubeId(video) : null;
 
@@ -143,7 +146,7 @@ export default function VideoLessonScreen() {
                   player.play();
                   setNow(c.atSec);
                 }}
-                style={({ pressed }) => [styles.chapter, on && { backgroundColor: '#F4FBEA' }, pressed && { opacity: 0.8 }]}
+                style={({ pressed }) => [styles.chapter, on && { backgroundColor: colors.limeWash }, pressed && { opacity: 0.8 }]}
               >
                 <T size={13} weight="semibold" color={colors.link} style={{ width: 40, fontVariant: ['tabular-nums'] }}>
                   {clock(c.atSec)}
@@ -165,7 +168,7 @@ export default function VideoLessonScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   // 16:9, like the lesson videos.
   frame: {
     aspectRatio: 16 / 9,
@@ -192,6 +195,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 16,
     borderTopWidth: 1,
-    borderTopColor: '#EEF2EA',
+    borderTopColor: colors.hairline,
   },
-});
+}));

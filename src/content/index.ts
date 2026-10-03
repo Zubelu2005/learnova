@@ -3,7 +3,7 @@
 // read packs downloaded from Supabase Storage.
 
 import type { IconName } from '@/components/Icon';
-import { colors } from '@/theme/tokens';
+import type { Tone } from '@/theme/theme';
 import { samplePacks } from './sample-pack';
 import type { ExamId, Pack, PackQuestion, PackSyllabus, PackTopic, SubjectId } from './types';
 
@@ -13,20 +13,20 @@ export type SubjectMeta = {
   id: SubjectId;
   name: string;
   short: string;
-  tint: string;
-  ink: string;
+  // Its colours: see toneOf() in theme.ts.
+  tone: Tone;
   icon: IconName;
 };
 
 export const SUBJECTS: Record<SubjectId, SubjectMeta> = {
-  english: { id: 'english', name: 'Use of English', short: 'English', tint: colors.lavender, ink: colors.lavenderInk, icon: 'book' },
-  mathematics: { id: 'mathematics', name: 'Mathematics', short: 'Maths', tint: colors.amber, ink: colors.amberInk, icon: 'calculator' },
-  physics: { id: 'physics', name: 'Physics', short: 'Physics', tint: colors.peach, ink: colors.peachInk, icon: 'zap' },
-  chemistry: { id: 'chemistry', name: 'Chemistry', short: 'Chemistry', tint: colors.teal, ink: colors.tealInk, icon: 'flask' },
-  biology: { id: 'biology', name: 'Biology', short: 'Biology', tint: colors.correctBg, ink: colors.correct, icon: 'leaf' },
-  economics: { id: 'economics', name: 'Economics', short: 'Economics', tint: colors.amber, ink: colors.amberInk, icon: 'book' },
-  government: { id: 'government', name: 'Government', short: 'Government', tint: colors.lavender, ink: colors.lavenderInk, icon: 'book' },
-  literature: { id: 'literature', name: 'Literature in English', short: 'Literature', tint: colors.peach, ink: colors.peachInk, icon: 'book' },
+  english: { id: 'english', name: 'Use of English', short: 'English', tone: 'lavender', icon: 'book' },
+  mathematics: { id: 'mathematics', name: 'Mathematics', short: 'Maths', tone: 'amber', icon: 'calculator' },
+  physics: { id: 'physics', name: 'Physics', short: 'Physics', tone: 'peach', icon: 'zap' },
+  chemistry: { id: 'chemistry', name: 'Chemistry', short: 'Chemistry', tone: 'teal', icon: 'flask' },
+  biology: { id: 'biology', name: 'Biology', short: 'Biology', tone: 'leaf', icon: 'leaf' },
+  economics: { id: 'economics', name: 'Economics', short: 'Economics', tone: 'amber', icon: 'book' },
+  government: { id: 'government', name: 'Government', short: 'Government', tone: 'lavender', icon: 'book' },
+  literature: { id: 'literature', name: 'Literature in English', short: 'Literature', tone: 'peach', icon: 'book' },
 };
 
 export const EXAM_NAMES: Record<ExamId, string> = {

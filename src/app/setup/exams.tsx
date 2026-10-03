@@ -1,14 +1,15 @@
 // Setup step 1: which exams, and which year.
 
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Choice, SetupHeader, SetupTitle, useSetupFlow } from '@/components/Setup';
 import { T } from '@/components/Text';
 import { Button, Screen } from '@/components/ui';
 import type { ExamId } from '@/content';
 import { defaultExamYear, setExams, useAppState } from '@/data/store';
-import { colors, radius } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 const OPTIONS: { id: ExamId; name: string; sub: string }[] = [
   { id: 'UTME', name: 'UTME (JAMB)', sub: 'JAMB’s computer-based test' },
@@ -19,6 +20,8 @@ const OPTIONS: { id: ExamId; name: string; sub: string }[] = [
 
 export default function SetupExams() {
   const state = useAppState();
+  const colors = useColors();
+  const styles = useStyles();
   const flow = useSetupFlow('/setup/subjects');
   const [picked, setPicked] = useState<ExamId[]>(state.exams);
   const [year, setYear] = useState(state.examYear);
@@ -65,7 +68,7 @@ export default function SetupExams() {
               onPress={() => setYear(y)}
               style={[styles.segmentItem, y === year && { backgroundColor: colors.pill }]}
             >
-              <T size={15} weight="semibold" color={y === year ? '#FFFFFF' : colors.ink}>
+              <T size={15} weight="semibold" color={y === year ? colors.onPill : colors.ink}>
                 {y}
               </T>
             </Pressable>
@@ -76,7 +79,7 @@ export default function SetupExams() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   segment: {
     flexDirection: 'row',
     gap: 4,
@@ -88,4 +91,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   segmentItem: { height: 44, paddingHorizontal: 24, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-});
+}));

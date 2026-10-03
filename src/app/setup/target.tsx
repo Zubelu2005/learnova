@@ -11,7 +11,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   TextInput,
   useWindowDimensions,
   View,
@@ -24,7 +23,8 @@ import { T } from '@/components/Text';
 import { Button } from '@/components/ui';
 import { SCHOOL_KINDS, searchSchools, type School, type SchoolKind } from '@/content/schools';
 import { setTarget, useAppState, type TargetSchool } from '@/data/store';
-import { colors, fonts, MAX_WIDTH, radius } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
+import { fonts, MAX_WIDTH, radius } from '@/theme/tokens';
 
 // True while the on-screen keyboard is up (never on a computer).
 function useKeyboardOpen(): boolean {
@@ -45,6 +45,8 @@ export default function SetupTarget() {
   const state = useAppState();
   const flow = useSetupFlow('/setup/about');
   const insets = useSafeAreaInsets();
+  const colors = useColors();
+  const styles = useStyles();
   const { height } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<SchoolKind | 'all'>('all');
@@ -84,7 +86,7 @@ export default function SetupTarget() {
         aria-checked={on}
         accessibilityLabel={`${item.name}, ${item.state}`}
         onPress={() => pick({ id: item.id, name: item.name })}
-        style={({ pressed }) => [styles.school, on && { backgroundColor: '#F4FBEA' }, pressed && { opacity: 0.8 }]}
+        style={({ pressed }) => [styles.school, on && { backgroundColor: colors.limeWash }, pressed && { opacity: 0.8 }]}
       >
         <View style={[styles.ring, on && { borderColor: colors.green }]}>{on ? <View style={styles.dot} /> : null}</View>
         <View style={{ flex: 1 }}>
@@ -151,7 +153,7 @@ export default function SetupTarget() {
                           onPress={() => setKind(k.id)}
                           style={[styles.chip, on && { backgroundColor: colors.pill, borderColor: colors.pill }]}
                         >
-                          <T size={14} weight="semibold" color={on ? '#FFFFFF' : colors.ink}>
+                          <T size={14} weight="semibold" color={on ? colors.onPill : colors.ink}>
                             {k.label}
                           </T>
                         </Pressable>
@@ -254,7 +256,7 @@ export default function SetupTarget() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   body: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
   column: { flex: 1, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', gap: 12 },
   footer: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
@@ -303,7 +305,7 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: '#8A9486',
+    borderColor: colors.headlineGrey,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -331,4 +333,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
   },
-});
+}));

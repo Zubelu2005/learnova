@@ -7,7 +7,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Markdown } from '@/components/Markdown';
@@ -19,7 +19,8 @@ import { latestAnswerByQuestion, missedInTopic, topicMastery } from '@/data/stat
 import { useAppState } from '@/data/store';
 import { clock, howLong, videoSummary } from '@/lib/lesson';
 import { joinWords } from '@/lib/text';
-import { colors, radius } from '@/theme/tokens';
+import { light, themed, toneOf, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 type Part = 'learn' | 'practise';
 
@@ -30,6 +31,8 @@ export default function TopicScreen() {
   const latest = useMemo(() => latestAnswerByQuestion(state.answers), [state.answers]);
   const [chosenPart, setChosenPart] = useState<Part | null>(null);
   const [objectivesExam, setObjectivesExam] = useState<ExamId | null>(null);
+  const colors = useColors();
+  const styles = useStyles();
 
   if (!topic) {
     return (
@@ -71,7 +74,7 @@ export default function TopicScreen() {
     <Screen gap={14}>
       <TopBar
         left={<BackButton label={`Back to ${subject.name}`} fallback="/subjects" />}
-        title={<TitlePill title={exam ? `${subject.name} · ${EXAM_NAMES[exam]}` : subject.name} dot={subject.ink} />}
+        title={<TitlePill title={exam ? `${subject.name} · ${EXAM_NAMES[exam]}` : subject.name} dot={toneOf(colors, subject.tone).ink} />}
       />
 
       <View style={{ gap: 6 }}>
@@ -241,7 +244,7 @@ export default function TopicScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   video: {
     gap: 10,
     padding: 10,
@@ -250,7 +253,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.card,
   },
-  thumb: { height: 140, borderRadius: 16, backgroundColor: colors.pill, alignItems: 'center', justifyContent: 'center' },
+  // The thumbnail is a dark box in both themes, like the video it stands for.
+  thumb: { height: 140, borderRadius: 16, backgroundColor: light.pill, alignItems: 'center', justifyContent: 'center' },
   thumbLabel: { position: 'absolute', left: 12, top: 12 },
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   duration: {
@@ -262,4 +266,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: 'rgba(255, 255, 255, 0.16)',
   },
-});
+}));

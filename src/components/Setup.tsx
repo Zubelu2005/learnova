@@ -3,12 +3,13 @@
 // what the student chose.
 
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { EXAM_NAMES, SUBJECTS, type ExamId } from '@/content';
 import type { AppState } from '@/data/store';
 import { joinWords } from '@/lib/text';
-import { colors, radius } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { T } from './Text';
@@ -49,6 +50,8 @@ export function SetupHeader({ step, editing, canGoBack = true, onSkip }: {
   canGoBack?: boolean;
   onSkip?: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   if (editing) {
     return (
       <View style={styles.header}>
@@ -85,6 +88,7 @@ export function SetupHeader({ step, editing, canGoBack = true, onSkip }: {
 }
 
 export function SetupTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  const colors = useColors();
   return (
     <View style={{ gap: 8 }}>
       <T size={30} lh={36} weight="semibold" style={{ letterSpacing: -0.6 }} accessibilityRole="header">
@@ -114,6 +118,8 @@ export function Choice({ selected, onPress, title, subtitle, mark = 'check', dis
   center?: boolean;
   compact?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole={mark === 'check' ? 'checkbox' : 'radio'}
@@ -130,7 +136,7 @@ export function Choice({ selected, onPress, title, subtitle, mark = 'check', dis
       ]}
     >
       {mark === 'check' ? (
-        <View style={[styles.box, selected && styles.boxOn]}>{selected ? <Icon name="check" size={14} color="#FFFFFF" strokeWidth={3} /> : null}</View>
+        <View style={[styles.box, selected && styles.boxOn]}>{selected ? <Icon name="check" size={14} color={colors.onPill} strokeWidth={3} /> : null}</View>
       ) : mark === 'radio' ? (
         <View style={[styles.ring, selected && { borderColor: colors.green }]}>{selected ? <View style={styles.dot} /> : null}</View>
       ) : null}
@@ -161,7 +167,7 @@ export function setupSummary(state: AppState) {
   };
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   segment: { flex: 1, height: 6, borderRadius: 3 },
   skip: { height: 44, justifyContent: 'center', paddingHorizontal: 6 },
@@ -177,13 +183,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-  choiceOn: { borderColor: colors.green, backgroundColor: '#F4FBEA' },
+  choiceOn: { borderColor: colors.green, backgroundColor: colors.limeWash },
   box: {
     width: 24,
     height: 24,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: '#8A9486',
+    borderColor: colors.headlineGrey,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
@@ -194,9 +200,9 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: '#8A9486',
+    borderColor: colors.headlineGrey,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green },
-});
+}));

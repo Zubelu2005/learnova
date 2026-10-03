@@ -3,7 +3,7 @@
 
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { T } from '@/components/Text';
@@ -13,10 +13,13 @@ import { markMock } from '@/data/mock';
 import { streak, totalsSince, weakestTopics } from '@/data/stats';
 import { useAppState } from '@/data/store';
 import { lagosDay } from '@/lib/dates';
-import { colors, radius } from '@/theme/tokens';
+import { themed, toneOf, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 export default function ProgressScreen() {
   const state = useAppState();
+  const colors = useColors();
+  const styles = useStyles();
   const today = lagosDay();
   const monthStart = `${today.slice(0, 8)}01`;
   const s = useMemo(() => streak(state, today), [state, today]);
@@ -80,12 +83,13 @@ export default function ProgressScreen() {
         ) : (
           weak.map((w) => {
             const subject = SUBJECTS[w.topic.subjectId];
+            const tone = toneOf(colors, subject.tone);
             return (
               <Row
                 key={w.topic.id}
                 icon={subject.icon}
-                tint={subject.tint}
-                ink={subject.ink}
+                tint={tone.tint}
+                ink={tone.ink}
                 title={`${subject.short}: ${w.topic.name}`}
                 subtitle={`${w.accuracy}% correct · ${w.answered} answers`}
                 right={
@@ -139,6 +143,8 @@ export default function ProgressScreen() {
 }
 
 function Stat({ icon, ink, value, label }: { icon: IconName; ink: string; value: string; label: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.stat}>
       <Icon name={icon} size={18} color={ink} />
@@ -152,7 +158,7 @@ function Stat({ icon, ink, value, label }: { icon: IconName; ink: string; value:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   stat: {
     flex: 1,
     gap: 4,
@@ -163,4 +169,4 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   fix: { paddingHorizontal: 14, height: 36, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.lime },
-});
+}));

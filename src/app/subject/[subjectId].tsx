@@ -5,7 +5,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/Text';
@@ -27,7 +27,8 @@ import {
 import { latestAnswerByQuestion, topicMastery, type TopicMastery } from '@/data/stats';
 import { useAppState } from '@/data/store';
 import { joinWords } from '@/lib/text';
-import { colors, radius } from '@/theme/tokens';
+import { light, themed, toneOf, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 // With a short syllabus every section starts open. A long one opens only
 // the section the student is working in: the one with the topic they
@@ -43,6 +44,9 @@ export default function SubjectScreen() {
   const latest = useMemo(() => latestAnswerByQuestion(state.answers), [state.answers]);
   const [picked, setPicked] = useState<ExamId | null>(null);
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
+  const colors = useColors();
+  const styles = useStyles();
+  const tone = toneOf(colors, meta?.tone);
 
   // The student's own exams, where this subject has a syllabus for them.
   const available = meta ? syllabusExams(meta.id) : [];
@@ -53,7 +57,7 @@ export default function SubjectScreen() {
   if (!meta || !exam) {
     return (
       <Screen>
-        <TopBar left={<BackButton fallback="/subjects" />} title={meta ? <TitlePill title={meta.name} dot={meta.ink} /> : undefined} />
+        <TopBar left={<BackButton fallback="/subjects" />} title={meta ? <TitlePill title={meta.name} dot={tone.ink} /> : undefined} />
         <T size={16}>{meta ? 'The syllabus for this subject is coming soon.' : 'Subject not found.'}</T>
       </Screen>
     );
@@ -90,7 +94,7 @@ export default function SubjectScreen() {
 
   return (
     <Screen gap={12}>
-      <TopBar left={<BackButton fallback="/subjects" />} title={<TitlePill title={meta.name} dot={meta.ink} />} />
+      <TopBar left={<BackButton fallback="/subjects" />} title={<TitlePill title={meta.name} dot={tone.ink} />} />
 
       {tabs.length > 1 ? (
         <Segmented
@@ -128,7 +132,7 @@ export default function SubjectScreen() {
           style={({ pressed }) => [styles.resume, pressed && { opacity: 0.85 }]}
         >
           <View style={styles.resumeIcon}>
-            <Icon name="play" size={18} color="#FFFFFF" strokeWidth={2} />
+            <Icon name="play" size={18} color={light.onPill} strokeWidth={2} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <T size={12} color={colors.forest}>
@@ -193,7 +197,7 @@ export default function SubjectScreen() {
                       style={({ pressed }) => [styles.topic, pressed && { backgroundColor: colors.chip }]}
                     >
                       <View style={[styles.ring, mastered ? styles.ringDone : started ? styles.ringStarted : styles.ringEmpty]}>
-                        {mastered ? <Icon name="check" size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+                        {mastered ? <Icon name="check" size={14} color={colors.onPill} strokeWidth={3} /> : null}
                       </View>
                       <T size={14} weight="medium" style={{ flex: 1 }}>
                         {topic.name}
@@ -217,7 +221,7 @@ export default function SubjectScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   resume: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -233,7 +237,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.green,
+    backgroundColor: light.green, // on the lime card: the same in both themes
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -253,10 +257,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderTopWidth: 1,
-    borderTopColor: '#EEF2EA',
+    borderTopColor: colors.hairline,
   },
   ring: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   ringDone: { backgroundColor: colors.correct },
   ringStarted: { borderWidth: 2.5, borderColor: colors.flame },
-  ringEmpty: { borderWidth: 2, borderColor: '#B9C6AF', borderStyle: 'dashed' },
-});
+  ringEmpty: { borderWidth: 2, borderColor: colors.dashed, borderStyle: 'dashed' },
+}));

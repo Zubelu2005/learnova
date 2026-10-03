@@ -4,14 +4,15 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/Text';
 import { BackButton, Button, Screen } from '@/components/ui';
 import { accountsAvailable, PROBLEM_TEXT, requestCode } from '@/data/account';
 import { useAppState } from '@/data/store';
-import { colors, fonts } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
+import { fonts } from '@/theme/tokens';
 
 const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
 
@@ -23,6 +24,8 @@ export default function AccountEmailScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const state = useAppState();
+  const colors = useColors();
+  const styles = useStyles();
   // A phone used without an account, now signing in to an existing one.
   const addsPractice = !state.accountId && state.answers.length > 0;
 
@@ -122,7 +125,7 @@ export default function AccountEmailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   skip: { height: 44, justifyContent: 'center', paddingHorizontal: 6 },
   badge: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
@@ -144,4 +147,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
   },
-});
+}));

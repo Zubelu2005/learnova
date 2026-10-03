@@ -3,7 +3,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/Text';
@@ -12,11 +12,14 @@ import { SUBJECTS } from '@/content';
 import { markMock } from '@/data/mock';
 import { useAppState } from '@/data/store';
 import { formatDuration } from '@/lib/dates';
-import { colors, radius } from '@/theme/tokens';
+import { light, themed, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/mocks'));
 
 export default function ResultsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
   const state = useAppState();
   const attempt = state.mocks[attemptId];
@@ -163,12 +166,13 @@ export default function ResultsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(() => ({
+  // Both chips sit on the lime card, which is the same in both themes, so they stay light.
   delta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: light.card,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.pill,
@@ -180,6 +184,6 @@ const styles = StyleSheet.create({
     height: 30,
     paddingHorizontal: 12,
     borderRadius: radius.pill,
-    backgroundColor: colors.limePale,
+    backgroundColor: light.limePale,
   },
-});
+}));

@@ -2,7 +2,7 @@
 // (Saving progress with an email comes here once sign-in is built.)
 
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { askForFirstSet, setupSummary } from '@/components/Setup';
@@ -10,10 +10,12 @@ import { T } from '@/components/Text';
 import { Button, Screen } from '@/components/ui';
 import { accountsAvailable } from '@/data/account';
 import { finishSetup, useAppState } from '@/data/store';
-import { colors } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
 
 export default function SetupDone() {
   const state = useAppState();
+  const colors = useColors();
+  const styles = useStyles();
   const summary = setupSummary(state);
   const rows: [string, string][] = [
     ['Exams', summary.exams],
@@ -81,7 +83,7 @@ export default function SetupDone() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   tick: {
     width: 64,
     height: 64,
@@ -100,4 +102,4 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, paddingVertical: 12 },
-});
+}));

@@ -2,11 +2,14 @@
 
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import { useColors } from '@/theme/theme';
+
 export type IconName =
   | 'home' | 'book' | 'clipboard' | 'users' | 'trend' | 'flame' | 'back' | 'chevron' | 'arrowRight'
   | 'arrowUpRight' | 'close' | 'check' | 'bulb' | 'target' | 'flask' | 'refresh' | 'clock'
   | 'calculator' | 'flag' | 'search' | 'zap' | 'leaf' | 'shield' | 'user' | 'list'
-  | 'down' | 'up' | 'play' | 'file' | 'download';
+  | 'down' | 'up' | 'play' | 'file' | 'download' | 'calendar' | 'cap' | 'edit' | 'logout' | 'moon' | 'mail' | 'trash'
+  | 'plus' | 'dots';
 
 const SHAPES: Record<IconName, React.ReactNode> = {
   home: (<><Path d="M3 10.5 12 3l9 7.5" /><Path d="M5 9.5V20h14V9.5" /><Path d="M10 20v-6h4v6" /></>),
@@ -39,21 +42,31 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   play: <Path d="M8 5l11 7-11 7z" />,
   file: (<><Path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><Path d="M14 3v5h5" /><Path d="M9 13h6M9 17h4" /></>),
   download: <Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  calendar: (<><Rect x={3} y={5} width={18} height={16} rx={2} /><Path d="M3 10h18M8 3v4M16 3v4" /></>),
+  cap: (<><Path d="M2 9l10-5 10 5-10 5z" /><Path d="M6 11v5c3 2 9 2 12 0v-5" /></>),
+  edit: <Path d="M4 20h4L19 9l-4-4L4 16z" />,
+  logout: (<><Path d="M15 4h4v16h-4" /><Path d="M10 8l-4 4 4 4" /><Path d="M6 12h10" /></>),
+  moon: <Path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
+  mail: (<><Rect x={3} y={5} width={18} height={14} rx={2} /><Path d="M3 7l9 6 9-6" /></>),
+  trash: (<><Path d="M4 7h16M9 7V4h6v3" /><Path d="M6 7l1 13h10l1-13" /></>),
+  plus: <Path d="M12 5v14M5 12h14" />,
+  dots: <Path d="M5 12h.01M12 12h.01M19 12h.01" />,
 };
 
-export function Icon({ name, size = 20, color = '#151914', strokeWidth = 1.8 }: {
+export function Icon({ name, size = 20, color, strokeWidth = 1.8 }: {
   name: IconName;
   size?: number;
   color?: string;
   strokeWidth?: number;
 }) {
+  const colors = useColors();
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke={color}
+      stroke={color ?? colors.ink}
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"

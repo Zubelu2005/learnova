@@ -14,7 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { startAccount, syncAccount } from '@/data/account';
 import { hasUnsaved, hydrate, persistNow, useAppState, waitingToSync } from '@/data/store';
-import { colors } from '@/theme/tokens';
+import { loadTheme, useColors, useIsDark } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,7 +26,10 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
   });
   const [hydrated, setHydrated] = useState(false);
-  const ready = (fontsLoaded || !!fontError) && hydrated;
+  const [themeLoaded, setThemeLoaded] = useState(false);
+  const ready = (fontsLoaded || !!fontError) && hydrated && themeLoaded;
+  const colors = useColors();
+  const dark = useIsDark();
 
   useEffect(() => {
     // The saved data is read first. The account (if any) is picked up after
@@ -35,6 +38,9 @@ export default function RootLayout() {
       setHydrated(true);
       startAccount().catch(() => {});
     });
+    // The light or dark choice is read before the first screen shows, so
+    // the app doesn't open in one theme and flip to the other.
+    loadTheme().finally(() => setThemeLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -55,13 +61,15 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <SyncWhenNeeded />
       <Stack
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.ground },
-          animation: 'slide_from_right',
+          // The new screen glides in over the old one, which eases back a
+          // little (Android; the iPhone already moves this way).
+          animation: 'ios_from_right',
         }}
       >
         <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />

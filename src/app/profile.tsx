@@ -1,25 +1,32 @@
-// Profile: change your name or your setup answers (exams, subjects, target
-// school, class), save your progress to an account, sign out, or erase
-// everything on this phone and start again.
+// Profile: who you are, your exams and subjects, your account, how the app
+// looks (light or dark), signing out, and erasing this phone.
 
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
 
+import { Icon, type IconName } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { setupSummary } from '@/components/Setup';
 import { Dialog } from '@/components/Sheet';
 import { T } from '@/components/Text';
-import { BackButton, Button, Card, Screen, TitlePill, TopBar } from '@/components/ui';
+import { BackButton, Button, Screen, Segmented, Tag, TopBar } from '@/components/ui';
 import { accountsAvailable, signOut, syncAccount, useAccount } from '@/data/account';
 import { hasUnsaved, resetAll, retryRefused, setFirstName, useAppState } from '@/data/store';
-import { colors, fonts } from '@/theme/tokens';
+import { setThemeChoice, themed, useColors, useIsDark, useThemeChoice, type ThemeChoice } from '@/theme/theme';
+import { fonts } from '@/theme/tokens';
 
 export default function ProfileScreen() {
   const state = useAppState();
+  const colors = useColors();
+  const styles = useStyles();
+  const dark = useIsDark();
+  const theme = useThemeChoice();
+  const account = useAccount();
+  const [editing, setEditing] = useState(false);
+  const nameInput = useRef<TextInput>(null);
   const [name, setName] = useState(state.firstName ?? '');
   const [confirm, setConfirm] = useState(false);
-  const account = useAccount();
   const [leaving, setLeaving] = useState<'ask' | 'unsaved' | 'busy' | null>(null);
   const hasAccount = !!state.accountId;
 
@@ -39,143 +46,168 @@ export default function ProfileScreen() {
     setLeaving(null);
     toWelcome();
   };
+
   const changed = name.trim().length > 0 && name.trim() !== state.firstName;
+  const saveName = () => {
+    if (!changed) return;
+    setFirstName(name);
+    setEditing(false);
+  };
+
   const summary = setupSummary(state);
-  const setup: { label: string; value: string; step: string }[] = [
-    { label: 'Exams', value: summary.exams, step: 'exams' },
-    { label: 'Subjects', value: summary.subjects, step: 'subjects' },
-    { label: 'Aiming for', value: summary.target, step: 'target' },
-    { label: 'Class', value: summary.classLevel, step: 'about' },
-  ];
+  const edit = (step: string) => () => router.push({ pathname: `/setup/${step}`, params: { edit: '1' } } as never);
+  const subjectCount = `${state.subjects.length} ${state.subjects.length === 1 ? 'subject' : 'subjects'}`;
+
+  const status = account.signInEnded
+    ? 'You’ve been signed out, so new practice isn’t being saved to your account. Sign in again to carry on saving.'
+    : !state.historyPulled
+      ? 'Fetching your saved progress. It appears here as soon as you’re online.'
+      : hasUnsaved(state)
+        ? 'Some of your latest practice is waiting to be saved. It goes up as soon as you’re online.'
+        : state.refusedAnswers > 0
+          ? 'The rest of your progress is saved to your account.'
+          : 'Everything is saved to your account. Sign in with this email on a new phone to get it back.';
 
   return (
-    <Screen>
-      <TopBar left={<BackButton />} title={<TitlePill title="Profile" />} />
+    <Screen gap={14}>
+      <TopBar
+        left={<BackButton />}
+        title={
+          <T size={20} weight="bold" accessibilityRole="header">
+            Profile
+          </T>
+        }
+      />
 
-      <Card>
-        <T size={16} weight="bold" nativeID="profile-name-label">
-          Your first name
-        </T>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Your first name"
-          placeholderTextColor={colors.headlineGrey}
-          accessibilityLabel="Your first name"
-          accessibilityLabelledBy="profile-name-label"
-          autoCapitalize="words"
-          maxLength={40}
-          returnKeyType="done"
-          onSubmitEditing={() => changed && setFirstName(name)}
-          style={styles.input}
-        />
-        <Button title={changed ? 'Save name' : 'Saved'} onPress={() => setFirstName(name)} disabled={!changed} height={46} />
-      </Card>
-
-      <Card style={{ gap: 0, paddingVertical: 8 }}>
-        {setup.map((row, i) => (
-          <Pressable
-            key={row.step}
-            accessibilityRole="button"
-            accessibilityLabel={`${row.label}: ${row.value}. Change`}
-            onPress={() => router.push({ pathname: `/setup/${row.step}`, params: { edit: '1' } } as never)}
-            style={({ pressed }) => [styles.setupRow, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }, pressed && { opacity: 0.7 }]}
-          >
-            <View style={{ flex: 1, gap: 2 }}>
-              <T size={12} weight="semibold" color={colors.muted}>
-                {row.label}
-              </T>
-              <T size={15} weight="semibold">
-                {row.value}
-              </T>
-            </View>
-            <T size={13} weight="semibold" color={colors.green}>
-              Change
+      <View style={styles.who}>
+        <View style={styles.avatar}>
+          {state.firstName ? (
+            <T size={19} weight="bold" color={colors.deepGreen}>
+              {state.firstName.slice(0, 1).toUpperCase()}
             </T>
-          </Pressable>
-        ))}
-      </Card>
+          ) : (
+            <Icon name="user" size={24} color={colors.deepGreen} />
+          )}
+        </View>
+        <View style={{ flex: 1, gap: 5 }}>
+          <T size={17} weight="bold" numberOfLines={1}>
+            {state.firstName ?? 'Your name'}
+          </T>
+          {state.classLevel ? <Tag text={state.classLevel} bg={colors.lavender} color={colors.lavenderInk} /> : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change your name"
+          onPress={() => {
+            setName(state.firstName ?? '');
+            setEditing(true);
+          }}
+          style={({ pressed }) => [styles.editButton, pressed && { opacity: 0.7 }]}
+        >
+          <Icon name="edit" size={18} />
+        </Pressable>
+      </View>
+
+      <Heading>My exams</Heading>
+      <View style={styles.group}>
+        <Line first icon="calendar" ink={colors.tealInk} title="Exams and dates" value={summary.exams} label={`Exams: ${summary.exams}. Change`} onPress={edit('exams')} />
+        <Line icon="book" ink={colors.lavenderInk} title="Subjects" value={subjectCount} label={`Subjects: ${summary.subjects}. Change`} onPress={edit('subjects')} />
+        <Line icon="cap" ink={colors.amberInk} title="Target course" value={summary.target} label={`Aiming for: ${summary.target}. Change`} onPress={edit('target')} />
+        <Line icon="user" ink={colors.peachInk} title="Class" value={summary.classLevel} label={`Class: ${summary.classLevel}. Change`} onPress={edit('about')} />
+      </View>
 
       {accountsAvailable ? (
         hasAccount ? (
-          <Card>
-            <T size={16} weight="bold">
-              Your account
-            </T>
-            <T size={14} lh={20}>
-              {state.accountEmail ?? 'Signed in'}
-            </T>
-            {state.refusedAnswers > 0 && !account.signInEnded ? (
-              <View style={styles.notice}>
-                <T size={13} lh={19} color={colors.wrongText}>
-                  {state.refusedAnswers === 1 ? '1 answer' : `${state.refusedAnswers} answers`} couldn’t be saved to your account, so{' '}
-                  {state.refusedAnswers === 1 ? 'it is' : 'they are'} on this phone only.
+          <>
+            <Heading>Your account</Heading>
+            <View style={styles.group}>
+              <Line first icon="mail" ink={colors.green} title={state.accountEmail ?? 'Signed in'} />
+              <View style={styles.note}>
+                {state.refusedAnswers > 0 && !account.signInEnded ? (
+                  <View style={{ gap: 2 }}>
+                    <T size={13} lh={19} color={colors.wrongText}>
+                      {state.refusedAnswers === 1 ? '1 answer' : `${state.refusedAnswers} answers`} couldn’t be saved to your account, so{' '}
+                      {state.refusedAnswers === 1 ? 'it is' : 'they are'} on this phone only.
+                    </T>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        retryRefused();
+                        void syncAccount();
+                      }}
+                      hitSlop={8}
+                      style={styles.noteLink}
+                    >
+                      <T size={13} weight="semibold" color={colors.link}>
+                        Try saving again
+                      </T>
+                    </Pressable>
+                  </View>
+                ) : null}
+                <T size={13} lh={19} color={colors.muted}>
+                  {status}
                 </T>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    retryRefused();
-                    void syncAccount();
-                  }}
-                  hitSlop={8}
-                  style={styles.noticeLink}
-                >
-                  <T size={13} weight="semibold" color={colors.green}>
-                    Try saving again
-                  </T>
-                </Pressable>
+                {account.signInEnded ? (
+                  <Button
+                    title="Sign in again"
+                    onPress={() => router.push({ pathname: '/account/email', params: { mode: 'signin', from: 'profile', email: state.accountEmail ?? '' } })}
+                    height={46}
+                  />
+                ) : null}
               </View>
-            ) : null}
-            <T size={13} lh={19} color={colors.muted}>
-              {account.signInEnded
-                ? 'You’ve been signed out, so new practice isn’t being saved to your account. Sign in again to carry on saving.'
-                : !state.historyPulled
-                  ? 'Fetching your saved progress. It appears here as soon as you’re online.'
-                  : hasUnsaved(state)
-                    ? 'Some of your latest practice is waiting to be saved. It goes up as soon as you’re online.'
-                    : state.refusedAnswers > 0
-                      ? 'The rest of your progress is saved to your account.'
-                      : 'Everything is saved to your account. Sign in with this email on a new phone to get it back.'}
-            </T>
-            {account.signInEnded ? (
-              <Button
-                title="Sign in again"
-                onPress={() => router.push({ pathname: '/account/email', params: { mode: 'signin', from: 'profile', email: state.accountEmail ?? '' } })}
-                height={46}
-              />
-            ) : null}
-            <Button kind="light" title="Sign out" onPress={() => setLeaving('ask')} height={46} />
-          </Card>
+            </View>
+          </>
         ) : (
-          <Card>
-            <T size={16} weight="bold">
-              Save your progress
-            </T>
-            <T size={13} lh={19} color={colors.muted}>
-              Your progress is on this phone only. Add your email so it is safe if you change or lose your phone.
-            </T>
-            <Button title="Add my email" onPress={() => router.push({ pathname: '/account/email', params: { mode: 'save', from: 'profile' } })} height={46} />
-            <Button
-              kind="light"
-              title="I already have an account"
-              onPress={() => router.push({ pathname: '/account/email', params: { mode: 'signin', from: 'profile' } })}
-              height={46}
-            />
-          </Card>
+          <>
+            <Heading>Save your progress</Heading>
+            <View style={styles.group}>
+              <Line
+                first
+                icon="shield"
+                ink={colors.green}
+                title="Add my email"
+                onPress={() => router.push({ pathname: '/account/email', params: { mode: 'save', from: 'profile' } })}
+              />
+              <Line
+                icon="user"
+                ink={colors.lavenderInk}
+                title="I already have an account"
+                onPress={() => router.push({ pathname: '/account/email', params: { mode: 'signin', from: 'profile' } })}
+              />
+              <View style={styles.note}>
+                <T size={13} lh={19} color={colors.muted}>
+                  Your progress is on this phone only. Add your email so it is safe if you change or lose your phone.
+                </T>
+              </View>
+            </View>
+          </>
         )
       ) : null}
 
-      <Card>
-        <T size={16} weight="bold">
-          Start again
+      <Heading>Appearance</Heading>
+      <View style={[styles.group, { padding: 12, gap: 10 }]}>
+        <Segmented<ThemeChoice>
+          label="Light or dark"
+          tone="grey"
+          options={[
+            { id: 'auto', label: 'Automatic' },
+            { id: 'light', label: 'Light' },
+            { id: 'dark', label: 'Dark' },
+          ]}
+          value={theme}
+          onChange={setThemeChoice}
+        />
+        <T size={12} lh={18} color={colors.muted}>
+          {theme === 'auto'
+            ? `Automatic follows your phone’s setting. Right now that is ${dark ? 'dark' : 'light'}.`
+            : 'Mock exams always stay white, like the real exam screen.'}
         </T>
-        <T size={13} lh={19} color={colors.muted}>
-          {hasAccount
-            ? 'Erases everything from this phone and signs you out. Progress already saved to your account stays there.'
-            : 'Erases your name, your setup, practice history, streak and mocks from this phone, and takes you back to the welcome screen.'}
-        </T>
-        <Button kind="light" title="Erase everything on this phone" onPress={() => setConfirm(true)} height={46} />
-      </Card>
+      </View>
+
+      <View style={[styles.group, { marginTop: 4 }]}>
+        {hasAccount ? <Line first icon="logout" ink={colors.wrongText} title="Sign out" strong danger onPress={() => setLeaving('ask')} /> : null}
+        <Line first={!hasAccount} icon="trash" ink={colors.muted} title="Erase everything on this phone" onPress={() => setConfirm(true)} />
+      </View>
 
       <View style={styles.about}>
         <Logo size={28} />
@@ -184,14 +216,40 @@ export default function ProfileScreen() {
         </T>
       </View>
 
+      <Dialog visible={editing} onClose={() => setEditing(false)} raised onShow={() => nameInput.current?.focus()}>
+        <T size={19} weight="bold" nativeID="profile-name-label">
+          Your first name
+        </T>
+        <TextInput
+          ref={nameInput}
+          value={name}
+          onChangeText={setName}
+          placeholder="Your first name"
+          placeholderTextColor={colors.headlineGrey}
+          accessibilityLabel="Your first name"
+          accessibilityLabelledBy="profile-name-label"
+          autoCapitalize="words"
+          autoFocus
+          maxLength={40}
+          returnKeyType="done"
+          keyboardAppearance={dark ? 'dark' : 'light'}
+          onSubmitEditing={saveName}
+          style={styles.input}
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button kind="light" title="Cancel" onPress={() => setEditing(false)} style={{ flex: 1 }} height={48} />
+          <Button title="Save name" onPress={saveName} disabled={!changed} style={{ flex: 1 }} height={48} />
+        </View>
+      </Dialog>
+
       <Dialog visible={confirm} onClose={() => setConfirm(false)}>
         <T size={19} weight="bold">
           Erase everything?
         </T>
         <T size={14} lh={21} color={colors.muted}>
           {hasAccount
-            ? 'This phone will be cleared and you will be signed out. Practice that hasn’t been saved to your account yet will be lost.'
-            : 'Your practice history, streak and mock results on this phone will be deleted. This can’t be undone.'}
+            ? 'This phone will be cleared and you will be signed out. Progress already saved to your account stays there; practice that hasn’t been saved yet will be lost.'
+            : 'Your name, your setup, practice history, streak and mock results on this phone will be deleted. This can’t be undone.'}
         </T>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button kind="light" title="Keep it" onPress={() => setConfirm(false)} style={{ flex: 1 }} height={48} />
@@ -235,7 +293,87 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function Heading({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <T size={13} weight="semibold" color={colors.muted} accessibilityRole="header" style={{ marginTop: 4, marginBottom: -6 }}>
+      {children}
+    </T>
+  );
+}
+
+// One line of a settings list: an icon, a name, what it is set to, and an
+// arrow when it leads somewhere.
+function Line({ icon, ink, title, value, label, onPress, first, strong, danger }: {
+  icon: IconName;
+  ink: string;
+  title: string;
+  value?: string;
+  label?: string; // read out by screen readers in place of the title
+  onPress?: () => void;
+  first?: boolean;
+  strong?: boolean;
+  danger?: boolean;
+}) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={label}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.line, !first && styles.lineBorder, pressed && { opacity: 0.7 }]}
+    >
+      <View style={styles.lineIcon}>
+        <Icon name={icon} size={19} color={ink} />
+      </View>
+      <T size={14} weight={strong ? 'semibold' : 'medium'} color={danger ? colors.wrongText : colors.ink} numberOfLines={1} style={{ flexGrow: 1, flexShrink: value ? 0 : 1 }}>
+        {title}
+      </T>
+      {value ? (
+        <T size={12} color={colors.muted} numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
+          {value}
+        </T>
+      ) : null}
+      {onPress && !danger ? (
+        <View style={styles.lineArrow}>
+          <Icon name="chevron" size={15} color={colors.headlineGrey} strokeWidth={2.2} />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+const useStyles = themed((colors) => ({
+  who: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 24,
+  },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  editButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.chip,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  group: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 20, overflow: 'hidden' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 8 },
+  lineIcon: { width: 19, height: 19, flexShrink: 0 },
+  lineArrow: { width: 15, height: 15, flexShrink: 0 },
+  lineBorder: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  note: { gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderTopWidth: 1, borderTopColor: colors.hairline },
+  noteLink: { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' },
   input: {
     height: 48,
     borderWidth: 1,
@@ -246,8 +384,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
   },
-  notice: { gap: 2 },
-  noticeLink: { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' },
-  setupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 10 },
   about: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
-});
+}));

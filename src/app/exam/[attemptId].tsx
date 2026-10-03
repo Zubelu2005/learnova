@@ -5,6 +5,7 @@
 //
 // On a computer keyboard: A–E pick an option, N next, P previous, F flag.
 
+import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -18,9 +19,21 @@ import { getQuestion, SUBJECTS } from '@/content';
 import { secondsLeft } from '@/data/mock';
 import { submitMock, updateMock, useAppState, type MockAttempt } from '@/data/store';
 import { formatClock } from '@/lib/dates';
+import { LightOnly } from '@/theme/theme';
 import { exam, MAX_WIDTH } from '@/theme/tokens';
 
-export default function ExamScreen() {
+// The exam stays light in dark mode, like the real CBT centre screen.
+export default function ExamScreenRoute() {
+  return (
+    <LightOnly>
+      {/* The exam screen is white in both themes, so the clock and battery stay dark. */}
+      <StatusBar style="dark" />
+      <ExamScreen />
+    </LightOnly>
+  );
+}
+
+function ExamScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>();
   const state = useAppState();
   const attempt = state.mocks[attemptId];

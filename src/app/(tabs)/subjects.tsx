@@ -3,7 +3,7 @@
 
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { T } from '@/components/Text';
@@ -11,10 +11,14 @@ import { Bar, Bubble, Row, Screen } from '@/components/ui';
 import { allTopics, availableSubjects, EXAM_NAMES, pickExam, placementsOf, SUBJECTS, syllabusExams } from '@/content';
 import { latestAnswerByQuestion, topicsPractised } from '@/data/stats';
 import { useAppState } from '@/data/store';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { themed, toneOf, useColors, useIsDark } from '@/theme/theme';
+import { fonts, radius } from '@/theme/tokens';
 
 export default function SubjectsScreen() {
   const state = useAppState();
+  const colors = useColors();
+  const dark = useIsDark();
+  const styles = useStyles();
   const [query, setQuery] = useState('');
   const latest = useMemo(() => latestAnswerByQuestion(state.answers), [state.answers]);
   const subjects = state.subjects.filter((s) => availableSubjects().includes(s));
@@ -50,6 +54,7 @@ export default function SubjectsScreen() {
           onChangeText={setQuery}
           placeholder="Search any topic, e.g. gas laws"
           placeholderTextColor={colors.headlineGrey}
+          keyboardAppearance={dark ? 'dark' : 'light'}
           accessibilityLabel="Search any topic"
           style={styles.searchInput}
           returnKeyType="search"
@@ -67,8 +72,8 @@ export default function SubjectsScreen() {
               <Row
                 key={t.id}
                 icon={SUBJECTS[t.subjectId].icon}
-                tint={SUBJECTS[t.subjectId].tint}
-                ink={SUBJECTS[t.subjectId].ink}
+                tint={toneOf(colors, SUBJECTS[t.subjectId].tone).tint}
+                ink={toneOf(colors, SUBJECTS[t.subjectId].tone).ink}
                 title={t.name}
                 subtitle={[SUBJECTS[t.subjectId].short, sectionOf(t.id)].filter(Boolean).join(' · ')}
                 onPress={() => router.push({ pathname: '/topic/[topicId]', params: { topicId: t.id } })}
@@ -89,6 +94,7 @@ export default function SubjectsScreen() {
           <View style={{ gap: 10 }}>
             {subjects.map((id) => {
               const meta = SUBJECTS[id];
+              const tone = toneOf(colors, meta.tone);
               // The bar counts every topic the student needs across their exams,
               // each topic once. The line under it gives each exam's own share.
               const withSyllabus = syllabusExams(id);
@@ -107,7 +113,7 @@ export default function SubjectsScreen() {
                   onPress={() => router.push({ pathname: '/subject/[subjectId]', params: { subjectId: id } })}
                   style={({ pressed }) => [styles.subject, { opacity: pressed ? 0.85 : 1 }]}
                 >
-                  <Bubble icon={meta.icon} tint={meta.tint} ink={meta.ink} size={44} />
+                  <Bubble icon={meta.icon} tint={tone.tint} ink={tone.ink} size={44} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                       <T size={16} weight="semibold">
@@ -129,9 +135,10 @@ export default function SubjectsScreen() {
             })}
             {waiting.map((id) => {
               const meta = SUBJECTS[id];
+              const tone = toneOf(colors, meta.tone);
               return (
                 <View key={id} accessibilityLabel={`${meta.name}, questions coming soon`} style={[styles.subject, { opacity: 0.7 }]}>
-                  <Bubble icon={meta.icon} tint={meta.tint} ink={meta.ink} size={44} />
+                  <Bubble icon={meta.icon} tint={tone.tint} ink={tone.ink} size={44} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <T size={16} weight="semibold">
                       {meta.name}
@@ -153,7 +160,7 @@ export default function SubjectsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -176,4 +183,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.row,
   },
-});
+}));

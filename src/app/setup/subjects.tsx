@@ -8,13 +8,14 @@ import { T } from '@/components/Text';
 import { Button, Card, Screen } from '@/components/ui';
 import { availableSubjects, SUBJECTS, type SubjectId } from '@/content';
 import { setSubjects, useAppState } from '@/data/store';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 // The eight launch subjects, in the order students usually list them.
 const LAUNCH: SubjectId[] = ['english', 'mathematics', 'physics', 'chemistry', 'biology', 'economics', 'government', 'literature'];
 
 export default function SetupSubjects() {
   const state = useAppState();
+  const colors = useColors();
   const flow = useSetupFlow('/setup/target');
   const [picked, setPicked] = useState<SubjectId[]>(state.subjects);
   const ready = availableSubjects();

@@ -5,10 +5,10 @@ import { View } from 'react-native';
 
 import { T } from '@/components/Text';
 import { Bubble, Card, Screen } from '@/components/ui';
-import { colors } from '@/theme/tokens';
+import { useColors, type Palette } from '@/theme/theme';
 import type { IconName } from '@/components/Icon';
 
-const COMING: { icon: IconName; tint: string; ink: string; title: string; text: string }[] = [
+const coming = (colors: Palette): { icon: IconName; tint: string; ink: string; title: string; text: string }[] => [
   {
     icon: 'users',
     tint: colors.teal,
@@ -33,6 +33,7 @@ const COMING: { icon: IconName; tint: string; ink: string; title: string; text: 
 ];
 
 export default function GroupsScreen() {
+  const colors = useColors();
   return (
     <Screen tabs>
       <View style={{ gap: 6 }}>
@@ -44,7 +45,7 @@ export default function GroupsScreen() {
         </T>
       </View>
 
-      {COMING.map((c) => (
+      {coming(colors).map((c) => (
         <Card key={c.title} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16 }}>
           <Bubble icon={c.icon} tint={c.tint} ink={c.ink} />
           <View style={{ flex: 1, gap: 3 }}>

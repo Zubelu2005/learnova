@@ -3,7 +3,7 @@
 
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { Dialog } from '@/components/Sheet';
@@ -13,10 +13,13 @@ import { availableSubjects, EXAM_NAMES, SUBJECTS, type ExamId, type SubjectId } 
 import { markMock, planPaper, planUtmeMock, secondsLeft, type MockPlan } from '@/data/mock';
 import { discardMock, startMock, submitMock, useAppState } from '@/data/store';
 import { formatClock, formatDuration } from '@/lib/dates';
-import { colors, radius } from '@/theme/tokens';
+import { themed, useColors } from '@/theme/theme';
+import { radius } from '@/theme/tokens';
 
 export default function MocksScreen() {
   const state = useAppState();
+  const colors = useColors();
+  const styles = useStyles();
   const [paperExam, setPaperExam] = useState<ExamId>('WASSCE');
   const [pending, setPending] = useState<MockPlan | null>(null);
 
@@ -130,7 +133,7 @@ export default function MocksScreen() {
               onPress={() => setPaperExam(e)}
               style={[styles.segmentItem, paperExam === e && styles.segmentOn]}
             >
-              <T size={14} weight="semibold" color={paperExam === e ? '#FFFFFF' : colors.ink}>
+              <T size={14} weight="semibold" color={paperExam === e ? colors.onPill : colors.ink}>
                 {EXAM_NAMES[e]}
               </T>
             </Pressable>
@@ -206,6 +209,7 @@ export default function MocksScreen() {
 }
 
 function InfoLine({ icon, text }: { icon: 'clock' | 'flag' | 'check'; text: string }) {
+  const colors = useColors();
   return (
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
       <View style={{ marginTop: 1 }}>
@@ -218,7 +222,7 @@ function InfoLine({ icon, text }: { icon: 'clock' | 'flag' | 'check'; text: stri
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.chip, borderWidth: 1, borderColor: colors.border },
   segment: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.pill, backgroundColor: colors.chip, alignSelf: 'flex-start' },
@@ -233,4 +237,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-});
+}));

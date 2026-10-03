@@ -1,6 +1,7 @@
 import { Text, type TextProps } from 'react-native';
 
-import { colors, fonts, type Weight } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
+import { fonts, type Weight } from '@/theme/tokens';
 
 export type TProps = TextProps & {
   size?: number;
@@ -12,12 +13,13 @@ export type TProps = TextProps & {
 
 // Custom fonts on Android need one family per weight, so weight picks the
 // family rather than setting fontWeight.
-export function T({ size = 15, weight = 'regular', color = colors.ink, lh, center, style, ...rest }: TProps) {
+export function T({ size = 15, weight = 'regular', color, lh, center, style, ...rest }: TProps) {
+  const colors = useColors();
   return (
     <Text
       {...rest}
       style={[
-        { fontFamily: fonts[weight], fontSize: size, color, lineHeight: lh, textAlign: center ? 'center' : undefined },
+        { fontFamily: fonts[weight], fontSize: size, color: color ?? colors.ink, lineHeight: lh, textAlign: center ? 'center' : undefined },
         style,
       ]}
     />

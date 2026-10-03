@@ -4,7 +4,7 @@
 
 import { View } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 import { Rich, T } from './Text';
 
 export type Block = { kind: 'h' | 'ol' | 'ul' | 'p'; marker?: string; text: string };
@@ -25,12 +25,14 @@ export function parseBlocks(src: string): Block[] {
   return blocks;
 }
 
-export function Markdown({ text, size = 14, color = colors.inkSoft, gap = 6 }: {
+export function Markdown({ text, size = 14, color: given, gap = 6 }: {
   text: string;
   size?: number;
   color?: string;
   gap?: number;
 }) {
+  const colors = useColors();
+  const color = given ?? colors.inkSoft;
   const lh = Math.round(size * 1.5);
   return (
     <View style={{ gap }}>

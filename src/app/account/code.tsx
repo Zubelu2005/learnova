@@ -1,29 +1,41 @@
 // Typing in the code that was emailed. A right code signs the student in,
 // saves this phone's progress to their account and brings back anything
 // the account already holds.
+//
+// The six boxes are for show. One real text field lies over them, so the
+// keyboard, pasting and the phone's "code from Messages/Mail" suggestion
+// all work as they do for any text field.
 
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { T } from '@/components/Text';
 import { BackButton, Button, Screen } from '@/components/ui';
 import { confirmCode, PROBLEM_TEXT, requestCode } from '@/data/account';
-import { colors, fonts } from '@/theme/tokens';
+import { formatClock } from '@/lib/dates';
+import { themed, useColors, useIsDark } from '@/theme/theme';
 
 const WAIT_SECONDS = 60; // the server sends one code a minute at most
-const MIN_DIGITS = 6;
+const DIGITS = 6;
 
 export default function AccountCodeScreen() {
   const params = useLocalSearchParams<{ email?: string; mode?: string; from?: string }>();
   const email = params.email ?? '';
   const signingIn = params.mode === 'signin';
+  const colors = useColors();
+  const styles = useStyles();
+  const dark = useIsDark();
   const [code, setCode] = useState('');
+  const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [wait, setWait] = useState(WAIT_SECONDS);
   const navigation = useNavigation();
+  const input = useRef<TextInput>(null);
+  // The last code that was sent off by itself, so it isn't sent twice.
+  const tried = useRef('');
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -31,12 +43,13 @@ export default function AccountCodeScreen() {
     return () => clearTimeout(t);
   }, [wait]);
 
-  const confirm = async () => {
-    if (busy || code.length < MIN_DIGITS) return;
+  const confirm = async (value = code) => {
+    if (busy || value.length < DIGITS) return;
+    tried.current = value;
     setBusy(true);
     setProblem(null);
     setNote(null);
-    const result = await confirmCode(email, code);
+    const result = await confirmCode(email, value);
     if (!result.ok) {
       setBusy(false);
       setProblem(PROBLEM_TEXT[result.problem]);
@@ -58,6 +71,13 @@ export default function AccountCodeScreen() {
     }
   };
 
+  const type = (text: string) => {
+    const next = text.replace(/\D/g, '').slice(0, DIGITS);
+    setCode(next);
+    // The sixth digit sends the code by itself, once.
+    if (next.length === DIGITS && next !== tried.current) void confirm(next);
+  };
+
   const sendAgain = async () => {
     if (wait > 0 || busy) return;
     setProblem(null);
@@ -67,6 +87,9 @@ export default function AccountCodeScreen() {
     if (failed) setProblem(PROBLEM_TEXT[failed]);
     else setNote('A new code is on its way.');
   };
+
+  // The box the next digit will go into.
+  const at = Math.min(code.length, DIGITS - 1);
 
   return (
     <Screen gap={20}>
@@ -79,7 +102,7 @@ export default function AccountCodeScreen() {
           Enter the code
         </T>
         <T size={14} lh={21} color={colors.muted}>
-          We sent a code to{' '}
+          We sent a 6-digit code to{' '}
           <T size={14} lh={21} weight="semibold">
             {email}
           </T>
@@ -87,24 +110,38 @@ export default function AccountCodeScreen() {
         </T>
       </View>
 
-      <TextInput
-        value={code}
-        onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 10))}
-        placeholder="000000"
-        placeholderTextColor="#B9C6AF"
-        accessibilityLabel="The code from the email"
-        keyboardType="number-pad"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        autoFocus
-        maxLength={10}
-        returnKeyType="done"
-        onSubmitEditing={confirm}
-        style={styles.code}
-      />
+      <Pressable onPress={() => input.current?.focus()} style={styles.boxes} accessible={false}>
+        {Array.from({ length: DIGITS }, (_, i) => (
+          <View key={i} style={[styles.box, focused && i === at && styles.boxOn, problem && !focused ? styles.boxWrong : null]}>
+            <T size={24} weight="bold" style={{ fontVariant: ['tabular-nums'] }}>
+              {code[i] ?? ''}
+            </T>
+          </View>
+        ))}
+        <TextInput
+          ref={input}
+          value={code}
+          onChangeText={type}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel="The code from the email"
+          keyboardType="number-pad"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          autoFocus
+          // The caret stays after the last digit wherever the field is tapped.
+          selection={{ start: code.length, end: code.length }}
+          cursorColor="transparent"
+          selectionHandleColor="transparent"
+          returnKeyType="done"
+          keyboardAppearance={dark ? 'dark' : 'light'}
+          onSubmitEditing={() => confirm()}
+          style={styles.field}
+        />
+      </Pressable>
 
-      <Button title={busy ? 'Checking…' : 'Confirm'} onPress={confirm} disabled={busy || code.length < MIN_DIGITS} />
+      <Button title={busy ? 'Checking…' : 'Confirm'} onPress={() => confirm()} disabled={busy || code.length < DIGITS} />
 
       {problem ? (
         <T size={13} lh={19} color={colors.wrongText} accessibilityLiveRegion="polite">
@@ -120,17 +157,26 @@ export default function AccountCodeScreen() {
       <View style={{ gap: 4 }}>
         <T size={14} lh={21} color={colors.muted}>
           Didn’t get it? Check your spam folder.
-          {wait > 0 ? ` You can ask for a new code in ${wait} seconds.` : ''}
+          {wait > 0 ? (
+            <>
+              {' '}
+              You can ask for a new code in{' '}
+              <T size={14} lh={21} weight="semibold" style={{ fontVariant: ['tabular-nums'] }}>
+                {formatClock(wait)}
+              </T>
+              .
+            </>
+          ) : null}
         </T>
         {wait > 0 ? null : (
           <Pressable accessibilityRole="button" onPress={sendAgain} hitSlop={8} style={styles.link}>
-            <T size={14} weight="semibold" color={colors.green}>
+            <T size={14} weight="semibold" color={colors.link}>
               Send a new code
             </T>
           </Pressable>
         )}
         <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={styles.link}>
-          <T size={14} weight="semibold" color={colors.green}>
+          <T size={14} weight="semibold" color={colors.link}>
             Use a different email
           </T>
         </Pressable>
@@ -139,19 +185,22 @@ export default function AccountCodeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  code: {
-    height: 64,
-    borderWidth: 2,
-    borderColor: colors.green,
+const useStyles = themed((colors) => ({
+  boxes: { flexDirection: 'row', gap: 8 },
+  box: {
+    flex: 1,
+    maxWidth: 64,
+    height: 60,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     borderRadius: 14,
-    paddingHorizontal: 14,
     backgroundColor: colors.card,
-    fontFamily: fonts.bold,
-    fontSize: 28,
-    letterSpacing: 8,
-    textAlign: 'center',
-    color: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  boxOn: { borderWidth: 2, borderColor: colors.green },
+  boxWrong: { borderColor: colors.wrong },
+  // The real text field: over the boxes, and see-through.
+  field: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.02, color: 'transparent', fontSize: 16 },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-});
+}));
